@@ -63,6 +63,8 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
 - SPI > Objects: everything in the carousel, also what is only announced yet (dimmed). Objects that are
   invalid (red) or not as announced (amber) come first. Click one to see it as image, text or hex dump.
   A carousel can take several minutes to be received completely.
+- Service > PAD: what the PAD is used for. Faults of the encoder in the last 2 minutes are listed in red,
+  e.g. X-PAD with a wrong length or CRC errors. The explanation appears when the mouse is over one.
 - Service > History: slides and dynamic labels received earlier, for every service of the ensemble,
   not only the one playing. Click a slide to enlarge it.
 - Log: the latest messages by level, also those of the decoders. "Copy" copies the list shown.

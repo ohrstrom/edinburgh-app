@@ -185,6 +185,7 @@ Data services have none, as the code applies to the audio components only (EN 30
 | SPI objects not received yet | | | yes |
 | Logo cache | | yes | yes |
 | Programme type, EDI and FIB errors, EDI margin | | | yes |
+| PAD faults | | | yes |
 | DL and SLS history | | | yes |
 | Loudness, spectrum | | | yes |
 | Recorder, multitrack view | | | yes |

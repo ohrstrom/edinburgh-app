@@ -19,7 +19,7 @@ dablib = { path = "../../odr/edinburgh/dablib" }
 | --- | --- |
 | Connection | EDI/TCP, saved and starred connections, reconnect, connect on start, EDI and FIB errors, margin |
 | Top bar | pages Receiver, Directory, Recorder, Log; search (Cmd / Ctrl + K); title bar on macOS |
-| Service | DL, DL+, SLS, PAD usage, history of labels (by day) and slides |
+| Service | DL, DL+, SLS, PAD usage and faults, history of labels (by day) and slides |
 | Ensemble | CU bar with gaps and conflicts, tiles, table with PTY |
 | Audio | meter with peak hold, EBU R128, true peak, correlation, spectrum, spectrogram |
 | Recorder | all services for an hour, waveforms, silences, playback |
@@ -43,8 +43,8 @@ feature list of ediscope; the implementation is independent of it (see AGENTS.md
      look centred. Proposed, not decided: `HEIGHT` in `src/ui/header.rs`.
    - Name of the settings and cache directories. It still is `edinburgh-gui` (`NAME` in `src/main.rs`,
      `core/src/backend.rs`), so that connections and history are kept. Renaming needs a migration.
-2. **Decoder additions** in EDInburgh, as small as possible. FIB errors, PTY and timestamps are done. Next:
-   PAD conformance.
+2. **Decoder additions** in EDInburgh, as small as possible. FIB errors, PTY, timestamps
+   and PAD conformance are done.
 3. **Signalling tab**: announcements, service following, repetition rates of the FIGs, MNSC.
 4. **Input**: EDI over UDP, PFT with FEC.
 5. **Recorder**: export of a selection, level statistics per service.

@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 
 use dablib::dab::msc::PadStats;
 use edinburgh_app_core::format::{is_web_url, size};
-use edinburgh_app_core::pad::{CATEGORIES, Category, pad_kbps, total_kbps};
+use edinburgh_app_core::pad::{CATEGORIES, Category, faults, pad_kbps, total_kbps};
 use egui::{Align, Color32, Layout, Rect, RichText, ScrollArea, Sense, Ui, pos2, vec2};
 
 use super::widgets::{card, progress, segmented};
@@ -60,7 +60,10 @@ pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comm
             card(ui, "Technical", |ui| technical(ui, &component));
         }
         if let Some(pad) = pad.filter(|p| !p.stats.is_empty()) {
-            card(ui, "PAD", |ui| pad_chart(ui, &pad.stats));
+            card(ui, "PAD", |ui| {
+                pad_chart(ui, &pad.stats);
+                pad_faults(ui, &pad.stats);
+            });
         }
     });
 }
@@ -207,4 +210,20 @@ fn pad_chart(ui: &mut Ui, history: &VecDeque<PadStats>) {
             }
         });
     }
+}
+
+/// For as long as they are in the history.
+fn pad_faults(ui: &mut Ui, history: &VecDeque<PadStats>) {
+    let faults = faults(history.iter());
+    if faults.is_empty() {
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.weak("Faults of the encoder, last 2 minutes:");
+        for fault in faults {
+            let text = format!("{} × {}", fault.count, fault.name);
+            ui.colored_label(ui.visuals().error_fg_color, text)
+                .on_hover_text(fault.reason);
+        }
+    });
 }
