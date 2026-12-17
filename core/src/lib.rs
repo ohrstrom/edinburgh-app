@@ -8,6 +8,7 @@ pub mod backend;
 pub mod cache;
 pub mod capacity;
 pub mod cli;
+pub mod fic;
 pub mod format;
 mod framing;
 pub mod history;

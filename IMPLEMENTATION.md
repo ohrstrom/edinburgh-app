@@ -22,7 +22,7 @@ dablib = { path = "../../odr/edinburgh/dablib" }
 | Service | DL, DL+, SLS, PAD usage and faults, history of labels (by day) and slides |
 | Ensemble | CU bar with gaps and conflicts, tiles, table with PTY |
 | Audio | meter with peak hold, EBU R128, true peak, correlation, spectrum, spectrogram |
-| Signalling | announcements: running ones, support by service |
+| Signalling | announcements: running ones, support by service; EWS alerts; repetition of the FIGs, load of the FIC |
 | Recorder | all services for an hour, waveforms, labels and slides, silences, playback |
 | Directory | scan of hosts and port ranges on request, tiles and table of every ensemble found |
 | SPI | services with logos and bearers, schedule, objects with checks, image / text / hex |
@@ -32,8 +32,8 @@ Not tested so far:
 
 - SPI schedule with real data. No source with PI is known, only synthetic schedules were used.
 - Recording for a full hour, real silences, gaps and conflicts in the CU bar.
-- Running announcements and PAD faults on air. Only synthetic ones were used, support is signalled on
-  `edi-proxy-1` (8111 to 8114, 8118: traffic).
+- Running announcements, EWS alerts and PAD faults on air. Only synthetic ones were used, support is signalled on
+  `edi-proxy-1` (8111 to 8114, 8118: traffic), participation in EWS on 8114, 8118, 8119 and 8120.
 - Linux, JACK.
 
 ## Next
@@ -46,9 +46,10 @@ feature list of ediscope; the implementation is independent of it (see AGENTS.md
      look centred. Proposed, not decided: `HEIGHT` in `src/ui/header.rs`.
    - Name of the settings and cache directories. It still is `edinburgh-gui` (`NAME` in `src/main.rs`,
      `core/src/backend.rs`), so that connections and history are kept. Renaming needs a migration.
-2. **Decoder additions** in EDInburgh, as small as possible. FIB errors, PTY, timestamps,
-   PAD conformance and announcements are done. Next: repetition rates of the FIGs, load of the FIC.
-3. **Signalling tab**: announcements are done. Next: service following, repetition rates of the FIGs, MNSC.
+2. **Decoder additions** in EDInburgh, as small as possible. FIB errors, PTY, timestamps, PAD conformance,
+   announcements, EWS, repetition of the FIGs and service following are done.
+3. **Signalling tab**: announcements, EWS and repetition of the FIGs are done. Next: service following
+   (`Ensemble.following` of `dablib`, complete only after about 2 minutes), MNSC.
 4. **Input**: EDI over UDP, PFT with FEC.
 5. **Recorder**: export of a selection, level statistics per service.
 6. **RadioDNS**: lookup for the services, SPI over IP. Sends requests to the outside, so only on request.

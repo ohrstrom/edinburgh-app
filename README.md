@@ -57,7 +57,10 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
   spectrogram of the service heard.
 - Signalling: announcements. At the top those going on, with the sub-channel that carries them and the
   services they interrupt, or (red) why receivers ignore them. Below the types and clusters that each
-  service supports, and whether the ensemble allows alarms.
+  service supports, and whether the ensemble allows alarms. Then emergency warnings (EWS): whether the
+  ensemble takes part, and alerts with level, area and where they are carried. Tests are marked as such.
+  The table of the FIC has how often each FIG is repeated. It is amber if an entry, e.g. the label of a
+  service, takes more than 10 % longer than nominal on average: move the mouse over it to see which.
 - Recorder: see below.
 - SPI > Services: names, descriptions, links, logos and bearers from the service information, for the
   service selected in the list. Logos have the size received, amber if another one was announced.

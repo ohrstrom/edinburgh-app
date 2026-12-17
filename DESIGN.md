@@ -23,6 +23,7 @@ EDI/TCP -> Framer -> DabSource -> event bus -> State  <-------- panels read it e
 - `scan.rs`: search for ensembles on ranges of ports.
 - `spi.rs`: objects of the carousel with checks, schedules by service.
 - `announcements.rs`: why receivers ignore an announcement, texts.
+- `fic.rs`: names of the FIGs, those repeated too slowly.
 - `capacity.rs`: use of the CUs, with gaps and conflicts.
 - `recorder.rs`: recording of all services, with levels for display.
 - `analysis.rs`: loudness and spectrum of the audio played.
@@ -130,6 +131,10 @@ last received, by the scan or while connected (`Scan::ensembles`). It is in memo
 **Announcements.** Which services are interrupted is decided by `dablib` (TS 103 176, 7.3 to 7.6). An
 announcement that interrupts none is shown with the reason, as it is a fault of the signalling.
 
+**Repetition of the FIGs.** Measured by `dablib` for every entry over 10 s. The average of the slowest entry is
+compared with the nominal interval, not the longest one, as that is exceeded now and then in good ensembles.
+Those measured are at most 1 % above nominal, hence the limit of 10 %.
+
 **Levels of all services** on the tiles come from the same thread. It decodes everything only while
 the tiles are shown, without writing files (`Command::Monitor`).
 
@@ -190,7 +195,7 @@ Data services have none, as the code applies to the audio components only (EN 30
 | SPI objects not received yet | | | yes |
 | Logo cache | | yes | yes |
 | Programme type, EDI and FIB errors, EDI margin | | | yes |
-| PAD faults, announcements | | | yes |
+| PAD faults, announcements, EWS, FIG repetition | | | yes |
 | DL and SLS history | | | yes |
 | Loudness, spectrum | | | yes |
 | Recorder, multitrack view | | | yes |

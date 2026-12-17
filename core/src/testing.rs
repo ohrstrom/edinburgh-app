@@ -78,6 +78,11 @@ pub fn announcement(cluster: u8, flags: u16, subchannel: u8) -> Vec<u8> {
     vec![5, 19, cluster, f0, f1, 0x80 | subchannel]
 }
 
+/// FIG 0/15 without its length. "0f" (tuned ensemble) or "8f" alone is the heartbeat.
+pub fn ews(data: &[u8]) -> Vec<u8> {
+    [&[data.len() as u8], data].concat()
+}
+
 /// The ensemble decoded from `packets`.
 pub fn ensemble(eid: u16, services: &[(u16, u8)]) -> Ensemble {
     ensemble_with(eid, services, &[])

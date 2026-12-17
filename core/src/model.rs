@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use dablib::dab::bus::DabEvent;
+use dablib::dab::fic_stats::FicStats;
 use dablib::dab::mot::{MotImage, MotProgress};
 use dablib::dab::msc::PadStats;
 use dablib::dab::pad::dl::DlObject;
@@ -309,6 +310,8 @@ pub struct State {
     /// by SubChId
     pub pad: HashMap<u8, Pad>,
     pub spi: Spi,
+    /// Use of the FIC in the last seconds.
+    pub fic: Option<FicStats>,
     logos: HashMap<(u8, u32), Arc<Logo>>,
     pub playing: Option<ComponentId>,
     /// Instead of `playing`.
@@ -344,6 +347,7 @@ impl State {
         }
         self.pad.clear();
         self.spi = Spi::default();
+        self.fic = None;
         self.set_playing(None);
     }
 
@@ -415,8 +419,8 @@ impl State {
             DabEvent::AacpFramesExtracted(_)
             | DabEvent::MotImageReceived(_)
             | DabEvent::SpiServiceLogoReceived(_)
-            | DabEvent::MotHeaderReceived(_)
-            | DabEvent::FicStatsUpdated(_) => {}
+            | DabEvent::MotHeaderReceived(_) => {}
+            DabEvent::FicStatsUpdated(stats) => self.fic = Some(stats),
         }
     }
 
