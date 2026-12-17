@@ -311,7 +311,11 @@ async fn receive(endpoint: &Endpoint, sender: &Sender<Received>) -> Result<(), S
             match stream.read(&mut buffer).await {
                 Ok(0) => return Err("closed by peer".to_owned()),
                 Ok(count) => {
-                    let packets = framer.feed(&buffer[..count]);
+                    let packets = framer
+                        .feed(&buffer[..count])
+                        .into_iter()
+                        .flatten()
+                        .collect();
                     let packets = Received::Packets(endpoint.clone(), packets);
                     if sender.send(packets).await.is_err() {
                         return Ok(());

@@ -163,9 +163,8 @@ enum Input {
     Connected(TcpStream),
     Frames {
         bytes: usize,
-        frames: Vec<Vec<u8>>,
-        /// Packets with CRC errors since the connection was opened.
-        dropped: u64,
+        /// None: dropped because of a CRC error
+        frames: Vec<Option<Vec<u8>>>,
     },
     Closed(String),
 }
@@ -197,7 +196,6 @@ impl Connection {
                 Ok(bytes) => Input::Frames {
                     bytes,
                     frames: framer.feed(&buffer[..bytes]),
-                    dropped: framer.dropped,
                 },
                 Err(error) => Input::Closed(format!("Connection lost: {error}")),
             },
@@ -546,24 +544,25 @@ impl Worker {
                 state.error = None;
             }
             Input::Closed(reason) => self.closed(reason),
-            Input::Frames {
-                bytes,
-                frames,
-                dropped,
-            } => {
+            Input::Frames { bytes, frames } => {
                 self.bytes_since_tick += bytes;
                 self.received = Instant::now();
-                self.established |= !frames.is_empty();
+                let valid = frames.iter().flatten().count();
+                self.established |= valid > 0;
                 {
                     let mut state = lock(&self.state);
                     state.stats.bytes += bytes as u64;
-                    state.stats.frames += frames.len() as u64;
-                    state.stats.dropped = dropped;
+                    state.stats.frames += valid as u64;
+                    state.stats.dropped += (frames.len() - valid) as u64;
                 }
                 for frame in frames {
                     if let Some(recorder) = &mut self.recorder {
+                        // also for a dropped frame: the audio missing is a gap
                         recorder.frame(chrono::Utc::now().timestamp_millis());
                     }
+                    let Some(frame) = frame else {
+                        continue;
+                    };
                     self.source.feed(&frame).await;
                     // events are emitted while feeding: none are left over after a disconnect
                     while let Ok(event) = self.events.try_recv() {

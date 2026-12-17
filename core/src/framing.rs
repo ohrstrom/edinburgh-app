@@ -11,13 +11,12 @@ const MAX_PACKET_LEN: usize = 64 * 1024;
 pub struct Framer {
     extractor: EdiFrameExtractor,
     filled: usize,
-    /// Packets dropped because of a CRC error.
-    pub dropped: u64,
 }
 
 impl Framer {
-    /// Add received bytes, returns the packets completed by them.
-    pub fn feed(&mut self, mut bytes: &[u8]) -> Vec<Vec<u8>> {
+    /// Add received bytes, returns the packets completed by them. None: dropped because of a CRC
+    /// error, the time it stands for has passed nevertheless.
+    pub fn feed(&mut self, mut bytes: &[u8]) -> Vec<Option<Vec<u8>>> {
         let mut packets = Vec::new();
 
         while !bytes.is_empty() {
@@ -36,9 +35,9 @@ impl Framer {
                     // on a complete header this resizes the buffer to the packet length
                     if frame.check_completed() {
                         if crc_valid(&frame.data) {
-                            packets.push(frame.data.clone());
+                            packets.push(Some(frame.data.clone()));
                         } else {
-                            self.dropped += 1;
+                            packets.push(None);
                             tracing::warn!("EDI: CRC mismatch, packet dropped");
                         }
                         frame.reset();
@@ -85,7 +84,11 @@ mod tests {
         for size in [1, 3, 7, stream.len()] {
             let mut framer = Framer::default();
             let packets: Vec<_> = stream.chunks(size).flat_map(|c| framer.feed(c)).collect();
-            assert_eq!(packets, [a.clone(), b.clone()], "chunks of {size}");
+            assert_eq!(
+                packets,
+                [Some(a.clone()), Some(b.clone())],
+                "chunks of {size}"
+            );
         }
     }
 
@@ -99,18 +102,16 @@ mod tests {
         ] {
             let mut framer = Framer::default();
             let packets = framer.feed(&[garbage, &packet].concat());
-            assert_eq!(packets, std::slice::from_ref(&packet));
+            assert_eq!(packets, [Some(packet.clone())]);
         }
     }
 
     #[test]
-    fn drops_and_counts_packets_with_crc_errors() {
+    fn marks_where_packets_with_crc_errors_were_dropped() {
         let good = af_packet(b"good");
         let mut bad = af_packet(b"bad");
         bad[11] ^= 1;
-        let mut framer = Framer::default();
-        let packets = framer.feed(&[bad.clone(), good.clone(), bad].concat());
-        assert_eq!(packets, [good]);
-        assert_eq!(framer.dropped, 2);
+        let packets = Framer::default().feed(&[bad.clone(), good.clone(), bad].concat());
+        assert_eq!(packets, [None, Some(good), None]);
     }
 }

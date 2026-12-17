@@ -54,6 +54,11 @@ fn reconnects_only_when_requested_and_after_data_was_received() {
     wait(&backend, "first", |s| {
         eid(s) == Some(0x4001) && s.stats.dropped == 1
     });
+    // the clock of the recorder includes the dropped frame
+    let frames = packets(0x4001, &[(0x4f01, 5)]).len() as i64 + 1;
+    wait(&backend, "clock", |_| {
+        backend.recording().clock == frames * 24
+    });
     wait(&backend, "closed", |s| {
         s.link == Link::Connecting && s.error.is_some()
     });
