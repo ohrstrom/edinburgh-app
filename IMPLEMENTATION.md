@@ -17,7 +17,7 @@ dablib = { path = "../../odr/edinburgh/dablib" }
 
 | Part | State |
 | --- | --- |
-| Connection | EDI/TCP, saved and starred connections, reconnect, connect on start, FIB errors |
+| Connection | EDI/TCP, saved and starred connections, reconnect, connect on start, EDI and FIB errors |
 | Top bar | pages Receiver, Directory, Recorder, Log; search (Cmd / Ctrl + K); title bar on macOS |
 | Service | DL, DL+, SLS, PAD usage, history of labels (by day) and slides |
 | Ensemble | CU bar with gaps and conflicts, tiles, table with PTY |

@@ -161,7 +161,12 @@ enum Connection {
 
 enum Input {
     Connected(TcpStream),
-    Frames { bytes: usize, frames: Vec<Vec<u8>> },
+    Frames {
+        bytes: usize,
+        frames: Vec<Vec<u8>>,
+        /// Packets with CRC errors since the connection was opened.
+        dropped: u64,
+    },
     Closed(String),
 }
 
@@ -192,6 +197,7 @@ impl Connection {
                 Ok(bytes) => Input::Frames {
                     bytes,
                     frames: framer.feed(&buffer[..bytes]),
+                    dropped: framer.dropped,
                 },
                 Err(error) => Input::Closed(format!("Connection lost: {error}")),
             },
@@ -540,7 +546,11 @@ impl Worker {
                 state.error = None;
             }
             Input::Closed(reason) => self.closed(reason),
-            Input::Frames { bytes, frames } => {
+            Input::Frames {
+                bytes,
+                frames,
+                dropped,
+            } => {
                 self.bytes_since_tick += bytes;
                 self.received = Instant::now();
                 self.established |= !frames.is_empty();
@@ -548,6 +558,7 @@ impl Worker {
                     let mut state = lock(&self.state);
                     state.stats.bytes += bytes as u64;
                     state.stats.frames += frames.len() as u64;
+                    state.stats.dropped = dropped;
                 }
                 for frame in frames {
                     if let Some(recorder) = &mut self.recorder {

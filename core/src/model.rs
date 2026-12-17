@@ -193,6 +193,8 @@ pub struct Pad {
 pub struct Stats {
     pub bytes: u64,
     pub frames: u64,
+    /// EDI packets with a CRC error, not part of `frames`
+    pub dropped: u64,
     pub kbps: f64,
     /// FIBs received, and those discarded because of a CRC error
     pub fibs: u64,

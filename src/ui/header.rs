@@ -7,7 +7,7 @@ use egui::{
 
 use edinburgh_app_core::backend::Command;
 use edinburgh_app_core::format::{is_address, size};
-use edinburgh_app_core::model::{Link, State, Stats};
+use edinburgh_app_core::model::{Link, State};
 use edinburgh_app_core::recorder::Recording;
 
 use super::icons::{self, Icon};
@@ -224,25 +224,31 @@ pub fn status(ui: &mut Ui, state: &State) {
                 );
                 small(ui, &text);
                 small(ui, "·");
-                fib_errors(ui, stats);
+                let details = format!(
+                    "{} of {} FIBs discarded because of a CRC error",
+                    stats.fib_errors, stats.fibs
+                );
+                errors(ui, stats.fib_errors, "FIB", details);
+                small(ui, "·");
+                let details = format!(
+                    "{} of {} EDI packets dropped because of a CRC error. Their FIBs are not counted.",
+                    stats.dropped,
+                    stats.frames + stats.dropped
+                );
+                errors(ui, stats.dropped, "EDI", details);
             }
         });
     });
     ui.add_space(3.0);
 }
 
-fn fib_errors(ui: &mut Ui, stats: &Stats) {
-    let text = match stats.fib_errors {
-        1 => "1 FIB error".to_owned(),
-        n => format!("{n} FIB errors"),
-    };
+/// Number of errors, red if there are any.
+fn errors(ui: &mut Ui, count: u64, kind: &str, details: String) {
+    let plural = if count == 1 { "" } else { "s" };
     ui.scope(|ui| {
-        if stats.fib_errors > 0 {
+        if count > 0 {
             ui.visuals_mut().weak_text_color = Some(ui.visuals().error_fg_color);
         }
-        small(ui, &text).on_hover_text(format!(
-            "{} of {} FIBs discarded because of a CRC error",
-            stats.fib_errors, stats.fibs
-        ));
+        small(ui, &format!("{count} {kind} error{plural}")).on_hover_text(details);
     });
 }

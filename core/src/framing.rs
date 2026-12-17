@@ -11,6 +11,8 @@ const MAX_PACKET_LEN: usize = 64 * 1024;
 pub struct Framer {
     extractor: EdiFrameExtractor,
     filled: usize,
+    /// Packets dropped because of a CRC error.
+    pub dropped: u64,
 }
 
 impl Framer {
@@ -36,6 +38,7 @@ impl Framer {
                         if crc_valid(&frame.data) {
                             packets.push(frame.data.clone());
                         } else {
+                            self.dropped += 1;
                             tracing::warn!("EDI: CRC mismatch, packet dropped");
                         }
                         frame.reset();
@@ -101,11 +104,13 @@ mod tests {
     }
 
     #[test]
-    fn drops_packets_with_crc_errors() {
+    fn drops_and_counts_packets_with_crc_errors() {
         let good = af_packet(b"good");
         let mut bad = af_packet(b"bad");
         bad[11] ^= 1;
-        let packets = Framer::default().feed(&[bad, good.clone()].concat());
+        let mut framer = Framer::default();
+        let packets = framer.feed(&[bad.clone(), good.clone(), bad].concat());
         assert_eq!(packets, [good]);
+        assert_eq!(framer.dropped, 2);
     }
 }

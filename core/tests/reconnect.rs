@@ -25,7 +25,13 @@ fn reconnects_only_when_requested_and_after_data_was_received() {
     thread::spawn(move || {
         for (n, stream) in listener.incoming().enumerate() {
             let mut stream = stream.unwrap();
-            for packet in packets(0x4001 + n as u16, &[(0x4f01, 5)]) {
+            let packets = packets(0x4001 + n as u16, &[(0x4f01, 5)]);
+            if n == 0 {
+                let mut corrupt = packets[0].clone();
+                *corrupt.last_mut().unwrap() ^= 1;
+                stream.write_all(&corrupt).unwrap();
+            }
+            for packet in packets {
                 stream.write_all(&packet).unwrap();
             }
             thread::sleep(Duration::from_millis(300));
@@ -45,12 +51,14 @@ fn reconnects_only_when_requested_and_after_data_was_received() {
 
     backend.send(Command::Reconnect(true));
     backend.send(Command::Connect(addr.clone()));
-    wait(&backend, "first", |s| eid(s) == Some(0x4001));
+    wait(&backend, "first", |s| {
+        eid(s) == Some(0x4001) && s.stats.dropped == 1
+    });
     wait(&backend, "closed", |s| {
         s.link == Link::Connecting && s.error.is_some()
     });
     wait(&backend, "second", |s| {
-        eid(s) == Some(0x4002) && s.error.is_none()
+        eid(s) == Some(0x4002) && s.error.is_none() && s.stats.dropped == 0
     });
     wait(&backend, "third, after a stall", |s| eid(s) == Some(0x4003));
 

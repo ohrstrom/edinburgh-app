@@ -77,7 +77,9 @@ are taken right after each `feed`, so none of an old connection can show up late
 
 **Framing.** Based on `EdiFrameExtractor`, with the parts it leaves to the caller: garbage
 without any sync magic is skipped (the read loop in the CLI takes that for a closed connection),
-implausible lengths are treated as a false sync, and packets with a wrong CRC are dropped.
+implausible lengths are treated as a false sync, and packets with a wrong CRC are dropped
+and counted. Their FIBs are never decoded, so they are not part of the FIB errors. Bytes skipped to find the
+sync are not counted.
 
 **Selected and playing are separate.** In the CLI and web UI selecting means playing. Here
 services can be inspected while listening to another one. A component is identified by SId and
@@ -158,7 +160,7 @@ Data services have none, as the code applies to the audio components only (EN 30
 | SPI object content | dump | yes | yes |
 | SPI objects not received yet | | | yes |
 | Logo cache | | yes | yes |
-| Programme type, FIB errors | | | yes |
+| Programme type, EDI and FIB errors | | | yes |
 | DL and SLS history | | | yes |
 | Loudness, spectrum | | | yes |
 | Recorder, multitrack view | | | yes |
