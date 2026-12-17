@@ -120,7 +120,10 @@ tab. Peaks are held for 2 s. The scale has more room at the top than the one of 
 one bar with the louder channel, from levels of 120 ms.
 
 **Ensemble in the directory.** The connected ensemble is shown in its entry with the same panel as in the
-Ensemble tab. The others only have what the scan found, as there is one connection at a time.
+Ensemble tab. The others use it as well, with a `State` that has only the ensemble and its logos
+(`State::offline`): there is one connection at a time, so no levels and no PAD. Their `Ensemble` is the one
+last received, by the scan or while connected (`Scan::ensembles`). It is in memory only, as the types of
+`dablib` cannot be deserialized. `Found` is the part that is stored.
 
 **Levels of all services** on the tiles come from the same thread. It decodes everything only while
 the tiles are shown, without writing files (`Command::Monitor`).

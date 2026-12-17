@@ -309,7 +309,7 @@ pub struct State {
     /// by SubChId
     pub pad: HashMap<u8, Pad>,
     pub spi: Spi,
-    logos: HashMap<(u8, u32), Logo>,
+    logos: HashMap<(u8, u32), Arc<Logo>>,
     pub playing: Option<ComponentId>,
     /// Instead of `playing`.
     pub replay: Option<Replay>,
@@ -323,9 +323,25 @@ pub struct State {
 }
 
 impl State {
+    /// For showing an ensemble that is not connected, with the logos known for its services.
+    pub fn offline(&self, ensemble: Ensemble) -> Self {
+        let known = |(ecc, sid): &(u8, u32)| {
+            ensemble.ecc.is_none_or(|e| e == *ecc)
+                && ensemble.services.iter().any(|s| s.sid == *sid)
+        };
+        let logos = self.logos.iter().filter(|(key, _)| known(key));
+        Self {
+            logos: logos.map(|(key, logo)| (*key, Arc::clone(logo))).collect(),
+            ensemble: Some(ensemble),
+            ..Default::default()
+        }
+    }
+
     /// Forget the received ensemble. Logos are kept, they are identified by ECC and SId.
     pub fn clear_ensemble(&mut self) {
-        self.ensemble = None;
+        if let Some(ensemble) = self.ensemble.take() {
+            self.scan.refresh(&self.addr, ensemble);
+        }
         self.pad.clear();
         self.spi = Spi::default();
         self.set_playing(None);
@@ -411,7 +427,7 @@ impl State {
 
     pub fn set_logo(&mut self, logo: Logo) {
         if self.is_better(&logo) {
-            self.logos.insert((logo.ecc, logo.sid), logo);
+            self.logos.insert((logo.ecc, logo.sid), Arc::new(logo));
         }
     }
 

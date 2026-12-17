@@ -9,7 +9,7 @@ use egui::{
 use dablib::dab::Subchannel;
 use edinburgh_app_core::backend::Command;
 use edinburgh_app_core::capacity::{Occupancy, TOTAL, occupancy};
-use edinburgh_app_core::model::{Component, State};
+use edinburgh_app_core::model::{Component, Link, State};
 use edinburgh_app_core::pad;
 use edinburgh_app_core::recorder::Recording;
 
@@ -27,7 +27,8 @@ const BAR_HEIGHT: f32 = 44.0;
 const TILE: egui::Vec2 = vec2(270.0, 96.0);
 const SPACING: f32 = 8.0;
 
-/// `embedded`: inside of a card that scrolls itself.
+/// `embedded`: inside of a card that scrolls itself. An ensemble that is not connected has no
+/// levels and nothing from the PAD.
 pub fn show(
     ui: &mut Ui,
     state: &State,
@@ -274,8 +275,11 @@ fn tiles(
     commands: &mut Vec<Command>,
 ) {
     let audio: Vec<_> = components.iter().filter(|c| c.is_audio()).collect();
-    view.meters
-        .retain(|id, _| audio.iter().any(|c| c.id == *id));
+    let connected = state.link != Link::Disconnected;
+    if connected {
+        view.meters
+            .retain(|id, _| audio.iter().any(|c| c.id == *id));
+    }
     let available = ui.available_width();
     let columns = (((available + SPACING) / (TILE.x + SPACING)) as usize).max(1);
     let width = (available - SPACING * (columns - 1) as f32) / columns as f32;
@@ -285,9 +289,11 @@ fn tiles(
             for component in row {
                 let (rect, response) = ui.allocate_exact_size(vec2(width, TILE.y), Sense::click());
                 if ui.is_rect_visible(rect) {
-                    view.tiles_shown = true;
-                    let level = recording.latest_level(component.id);
-                    view.meters.entry(component.id).or_default().follow(level);
+                    if connected {
+                        view.tiles_shown = true;
+                        let level = recording.latest_level(component.id);
+                        view.meters.entry(component.id).or_default().follow(level);
+                    }
                     tile(ui, state, component, rect, &response, view);
                 }
                 if response.clicked() {
@@ -295,6 +301,9 @@ fn tiles(
                 }
                 if response.double_clicked() {
                     commands.push(Command::Play(component.id));
+                }
+                if !connected {
+                    response.on_hover_text("Double-click to connect and play");
                 }
             }
         });
@@ -378,7 +387,9 @@ fn tile(
     ui.painter()
         .galley(ui.cursor().min, galley, visuals.text_color());
 
-    if let Some(meter) = view.meters.get(&component.id) {
+    // the same service can also be in the ensemble that is connected
+    let connected = state.link != Link::Disconnected;
+    if let Some(meter) = view.meters.get(&component.id).filter(|_| connected) {
         let place = inner.with_min_x(inner.right() - METER_WIDTH);
         super::meter::bar(&ui.painter_at(rect), &visuals, place, meter, 0);
     }

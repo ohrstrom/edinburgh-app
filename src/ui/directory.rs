@@ -5,7 +5,7 @@ use egui::{Align, CollapsingHeader, Key, Layout, ScrollArea, TextEdit, Ui, vec2}
 use edinburgh_app_core::backend::Command;
 use edinburgh_app_core::model::{Link, State};
 use edinburgh_app_core::recorder::Recording;
-use edinburgh_app_core::scan::{Found, FoundService, Scan, ScanTarget};
+use edinburgh_app_core::scan::{Endpoint, Found, FoundService, Scan, ScanTarget};
 
 use super::widgets::{badge, card, error, primary_button, progress, strong};
 use super::{Tab, View, connections, ensemble};
@@ -49,7 +49,8 @@ pub fn show(
                 targets(ui, &state.scan, &mut view.directory, commands);
             });
         });
-        if state.scan.found.is_empty() {
+        let connected = unlisted(state);
+        if state.scan.found.is_empty() && connected.is_none() {
             ui.add_space(16.0);
             let hint = if state.scan.running {
                 "scanning…"
@@ -70,7 +71,7 @@ pub fn show(
 
         let filter = view.directory.filter.trim().to_lowercase();
         let mut shown = false;
-        for found in &state.scan.found {
+        for found in connected.iter().chain(&state.scan.found) {
             if let Some(services) = matching(found, &filter) {
                 shown = true;
                 let open = !filter.is_empty();
@@ -143,6 +144,16 @@ fn targets(ui: &mut Ui, scan: &Scan, directory: &mut Directory, commands: &mut V
     }
 }
 
+/// The connected ensemble, if the scan did not find it.
+fn unlisted(state: &State) -> Option<Found> {
+    let ensemble = state.ensemble.as_ref()?;
+    let endpoint: Endpoint = state.addr.parse().ok()?;
+    let listed = state.scan.found.iter().any(|f| f.endpoint == endpoint);
+    (state.link != Link::Disconnected && !listed)
+        .then(|| Found::new(endpoint, ensemble))
+        .flatten()
+}
+
 /// The services to show, or None if neither the ensemble nor a service matches.
 fn matching<'a>(found: &'a Found, filter: &str) -> Option<Vec<&'a FoundService>> {
     let matches = |text: &str| text.to_lowercase().contains(filter);
@@ -160,7 +171,7 @@ fn matching<'a>(found: &'a Found, filter: &str) -> Option<Vec<&'a FoundService>>
     (!services.is_empty()).then_some(services)
 }
 
-/// The connected ensemble with everything, of the others what the scan found.
+/// The connected ensemble with everything, the others with what is known from the last time.
 #[allow(clippy::too_many_arguments)]
 fn entry(
     ui: &mut Ui,
@@ -186,7 +197,7 @@ fn entry(
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if connected {
-                ui.weak("connected");
+                connections::disconnect(ui, state, commands);
             } else if ui.button("Connect").clicked() {
                 // stays here, the ensemble is shown as soon as it is received
                 view.addr.clone_from(&addr);
@@ -198,14 +209,23 @@ fn entry(
         });
     });
     // with only some of the services matching the filter, the list shows which
-    if connected && state.ensemble.is_some() && services.len() == found.services.len() {
+    let all = services.len() == found.services.len();
+    if connected && state.ensemble.is_some() && all {
         ensemble::show(ui, state, recording, view, commands, true);
         return;
     }
+    let known = state.scan.ensembles.get(&found.endpoint).filter(|_| all);
     CollapsingHeader::new(format!("{} services", services.len()))
         .id_salt(&addr)
         .open(open.then_some(true))
         .show(ui, |ui| {
+            if let Some(ensemble) = known {
+                let state = state.offline(ensemble.clone());
+                ui.push_id(&addr, |ui| {
+                    offline(ui, &state, recording, view, commands, &addr);
+                });
+                return;
+            }
             ui.horizontal_wrapped(|ui| {
                 for service in services {
                     let button = ui.add_enabled(service.audio, egui::Button::new(&service.label));
@@ -225,10 +245,102 @@ fn entry(
         });
 }
 
+/// The panel of the Ensemble tab. Playing a service connects first, the selection is not changed.
+fn offline(
+    ui: &mut Ui,
+    state: &State,
+    recording: &Recording,
+    view: &mut View,
+    commands: &mut Vec<Command>,
+    addr: &str,
+) {
+    let selected = view.selected.take();
+    let mut requested = Vec::new();
+    ensemble::show(ui, state, recording, view, &mut requested, true);
+    view.selected = selected;
+    for command in requested {
+        if let Command::Play(id) = command {
+            addr.clone_into(&mut view.addr);
+            commands.push(Command::Tune {
+                addr: addr.to_owned(),
+                sid: Some(id.sid),
+            });
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use edinburgh_app_core::scan::Endpoint;
+    use edinburgh_app_core::testing::ensemble;
+
+    #[test]
+    fn lists_the_connected_ensemble_if_it_was_not_found() {
+        let mut state = State::default();
+        state.addr = "host:8101".into();
+        assert_eq!(unlisted(&state), None);
+        state.link = Link::Connected;
+        state.ensemble = Some(ensemble(0x4001, &[(0x4f01, 5)]));
+        let found = unlisted(&state).unwrap();
+        assert_eq!((found.eid, found.services.len()), (0x4001, 1));
+        state.scan.found.push(found);
+        assert_eq!(unlisted(&state), None);
+    }
+
+    #[test]
+    fn plays_a_service_of_an_ensemble_that_is_not_connected() {
+        let mut state = State::default();
+        let endpoint: Endpoint = "host:8101".parse().unwrap();
+        let ensemble = ensemble(0x4001, &[(0x4f01, 5)]);
+        let found = Found::new(endpoint.clone(), &ensemble).unwrap();
+        state.scan.found.push(found);
+        state.scan.ensembles.insert(endpoint, ensemble);
+        let mut view = View::default();
+        // opens the list of services
+        view.directory.filter = "ensemble".into();
+
+        let ctx = egui::Context::default();
+        super::super::theme::setup(&ctx);
+        let mut commands = Vec::new();
+        let mut frame = |time: f64, events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(900.0, 900.0),
+                )),
+                time: Some(time),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                show(ui, &state, &Recording::default(), &mut view, &mut commands);
+            });
+            output.textures_delta.clear();
+        };
+        // a double click at every height, one of them is on the tile
+        for n in 0..45 {
+            let pos = egui::pos2(150.0, n as f32 * 20.0);
+            let start = f64::from(n) * 2.0;
+            frame(start, vec![egui::Event::PointerMoved(pos)]);
+            for step in 1..=4 {
+                let event = egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: step % 2 == 1,
+                    modifiers: Default::default(),
+                };
+                frame(start + f64::from(step) * 0.05, vec![event]);
+            }
+        }
+        let tuned = commands.iter().find_map(|c| match c {
+            Command::Tune { addr, sid } => Some((addr.as_str(), *sid)),
+            _ => None,
+        });
+        assert_eq!(tuned, Some(("host:8101", Some(0x4f01))));
+        // there are no levels to show, and it is not the ensemble of the selection
+        assert!(!view.tiles_shown && view.meters.is_empty());
+        assert_eq!(view.selected, None);
+    }
 
     #[test]
     fn filters_by_ensemble_or_service() {

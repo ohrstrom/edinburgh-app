@@ -183,6 +183,17 @@ pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comm
     });
 }
 
+/// For the source in use, in a layout from right to left.
+pub fn disconnect(ui: &mut Ui, state: &State, commands: &mut Vec<Command>) {
+    if ui.button("Disconnect").clicked() {
+        commands.push(Command::Disconnect);
+    }
+    ui.weak(match state.link {
+        Link::Connecting => "connecting…",
+        _ => "connected",
+    });
+}
+
 /// Returns true if the entry is to be removed.
 fn row(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Command>, n: usize) -> bool {
     let mut removed = false;
@@ -227,7 +238,7 @@ fn row(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Command>,
                 }
             });
             if connected {
-                ui.weak("connected");
+                disconnect(ui, state, commands);
             } else {
                 if ui.button("Connect").clicked() {
                     chosen = Some(connection.addr.clone());

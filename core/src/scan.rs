@@ -82,6 +82,19 @@ pub struct Endpoint {
     pub port: u16,
 }
 
+impl FromStr for Endpoint {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let (host, port) = s.trim().rsplit_once(':').ok_or("host:port is missing")?;
+        let port = port.parse().map_err(|_| format!("invalid port: {port}"))?;
+        Ok(Self {
+            host: host.into(),
+            port,
+        })
+    }
+}
+
 impl fmt::Display for Endpoint {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}:{}", self.host, self.port)
@@ -110,7 +123,8 @@ pub struct Found {
 }
 
 impl Found {
-    fn new(endpoint: Endpoint, ensemble: &Ensemble) -> Option<Self> {
+    /// None without an EId.
+    pub fn new(endpoint: Endpoint, ensemble: &Ensemble) -> Option<Self> {
         let mut services: Vec<_> = ensemble
             .services
             .iter()
@@ -143,10 +157,17 @@ pub struct Scan {
     pub total: usize,
     /// Ordered by host and port. Results of earlier scans are kept.
     pub found: Vec<Found>,
+    /// As last received since the start of the app. Results in `found` can be older.
+    pub ensembles: HashMap<Endpoint, Ensemble>,
 }
 
 impl Scan {
-    fn update(&mut self, endpoint: Endpoint, found: Option<Found>) {
+    fn update(&mut self, endpoint: Endpoint, ensemble: Option<Ensemble>) {
+        let found = ensemble.and_then(|ensemble| {
+            let found = Found::new(endpoint.clone(), &ensemble)?;
+            self.ensembles.insert(endpoint.clone(), ensemble);
+            Some(found)
+        });
         let key = |e: &Endpoint| (e.host.clone(), e.port);
         let position = self
             .found
@@ -159,11 +180,21 @@ impl Scan {
         }
     }
 
+    /// An ensemble that was connected: newer than what a scan found there.
+    pub(crate) fn refresh(&mut self, addr: &str, ensemble: Ensemble) {
+        let Ok(endpoint) = addr.parse::<Endpoint>() else {
+            return;
+        };
+        if ensemble.complete && self.found.iter().any(|f| f.endpoint == endpoint) {
+            self.update(endpoint, Some(ensemble));
+        }
+    }
+
     pub fn forget(&mut self, target: &ScanTarget) {
-        self.found.retain(|f| {
-            f.endpoint.host != target.host
-                || !(target.first..=target.last).contains(&f.endpoint.port)
-        });
+        let kept =
+            |e: &Endpoint| e.host != target.host || !(target.first..=target.last).contains(&e.port);
+        self.found.retain(|f| kept(&f.endpoint));
+        self.ensembles.retain(|e, _| kept(e));
     }
 }
 
@@ -249,7 +280,7 @@ impl Scanner {
         &mut self,
         received: Received,
         mut updates: impl FnMut() -> Option<Ensemble>,
-    ) -> Option<(Endpoint, Option<Found>)> {
+    ) -> Option<(Endpoint, Option<Ensemble>)> {
         match received {
             Received::Packets(endpoint, packets) => {
                 // packets can be left over from a finished endpoint
@@ -283,15 +314,14 @@ impl Scanner {
         }
     }
 
-    fn finish(&mut self, endpoint: Endpoint) -> Option<(Endpoint, Option<Found>)> {
+    fn finish(&mut self, endpoint: Endpoint) -> Option<(Endpoint, Option<Ensemble>)> {
         // closes the connection, the next endpoint can start
         self.open.remove(&endpoint)?.abort();
         let ensemble = self.decoding.remove(&endpoint).and_then(|d| d.ensemble);
-        let found = ensemble.and_then(|e| Found::new(endpoint.clone(), &e));
-        Some((endpoint, found))
+        Some((endpoint, ensemble))
     }
 
-    pub fn apply(&self, result: (Endpoint, Option<Found>), scan: &mut Scan) {
+    pub fn apply(&self, result: (Endpoint, Option<Ensemble>), scan: &mut Scan) {
         scan.update(result.0, result.1);
         scan.done = scan.total - self.open.len();
         scan.running = !self.open.is_empty();
@@ -340,6 +370,7 @@ fn unbracketed(host: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::ensemble;
 
     #[test]
     fn parses_hosts_with_a_port_or_a_range() {
@@ -365,36 +396,29 @@ mod tests {
         }
     }
 
-    fn found(port: u16, label: &str) -> Found {
-        let host = "host".into();
-        Found {
-            endpoint: Endpoint { host, port },
-            eid: 0x4001,
-            label: label.into(),
-            cus: 0,
-            services: Vec::new(),
-            reachable: true,
-        }
-    }
-
     #[test]
     fn keeps_results_that_are_not_reachable_until_their_target_is_forgotten() {
         let mut scan = Scan::default();
-        for (port, label) in [(2, "B"), (1, "A"), (2, "B new")] {
-            let found = found(port, label);
-            scan.update(found.endpoint.clone(), Some(found));
+        let endpoint = |port: u16| format!("host:{port}").parse::<Endpoint>().unwrap();
+        for (port, eid) in [(2, 0x4002), (1, 0x4001), (2, 0x4003)] {
+            scan.update(endpoint(port), Some(ensemble(eid, &[(0x4f01, 5)])));
         }
-        scan.update(found(1, "").endpoint, None);
-        scan.update(found(3, "").endpoint, None);
-        let list: Vec<_> = scan
-            .found
-            .iter()
-            .map(|f| (f.label.as_str(), f.reachable))
-            .collect();
-        assert_eq!(list, [("A", false), ("B new", true)]);
+        scan.update(endpoint(1), None);
+        scan.update(endpoint(3), None);
+        let list: Vec<_> = scan.found.iter().map(|f| (f.eid, f.reachable)).collect();
+        assert_eq!(list, [(0x4001, false), (0x4003, true)]);
+        let eid = |scan: &Scan, port| scan.ensembles.get(&endpoint(port)).and_then(|e| e.eid);
+        assert_eq!(eid(&scan, 1), Some(0x4001));
+        assert_eq!(eid(&scan, 2), Some(0x4003));
+
+        // only what was found
+        scan.refresh("host:2", ensemble(0x4004, &[(0x4f01, 5)]));
+        scan.refresh("host:3", ensemble(0x4005, &[(0x4f01, 5)]));
+        assert_eq!((scan.found[1].eid, scan.found.len()), (0x4004, 2));
 
         scan.forget(&"host:1".parse().unwrap());
         assert_eq!(scan.found.len(), 1);
+        assert_eq!((eid(&scan, 1), eid(&scan, 2)), (None, Some(0x4004)));
         scan.forget(&"other:1-9".parse().unwrap());
         assert_eq!(scan.found.len(), 1);
     }
