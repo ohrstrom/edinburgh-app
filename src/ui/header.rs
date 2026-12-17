@@ -7,7 +7,7 @@ use egui::{
 
 use edinburgh_app_core::backend::Command;
 use edinburgh_app_core::format::{is_address, size};
-use edinburgh_app_core::model::{Link, State};
+use edinburgh_app_core::model::{Link, State, Stats};
 use edinburgh_app_core::recorder::Recording;
 
 use super::icons::{self, Icon};
@@ -223,8 +223,26 @@ pub fn status(ui: &mut Ui, state: &State) {
                     size(stats.bytes)
                 );
                 small(ui, &text);
+                small(ui, "·");
+                fib_errors(ui, stats);
             }
         });
     });
     ui.add_space(3.0);
+}
+
+fn fib_errors(ui: &mut Ui, stats: &Stats) {
+    let text = match stats.fib_errors {
+        1 => "1 FIB error".to_owned(),
+        n => format!("{n} FIB errors"),
+    };
+    ui.scope(|ui| {
+        if stats.fib_errors > 0 {
+            ui.visuals_mut().weak_text_color = Some(ui.visuals().error_fg_color);
+        }
+        small(ui, &text).on_hover_text(format!(
+            "{} of {} FIBs discarded because of a CRC error",
+            stats.fib_errors, stats.fibs
+        ));
+    });
 }

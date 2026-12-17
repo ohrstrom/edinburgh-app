@@ -17,10 +17,10 @@ dablib = { path = "../../odr/edinburgh/dablib" }
 
 | Part | State |
 | --- | --- |
-| Connection | EDI/TCP, saved and starred connections, reconnect, connect on start |
+| Connection | EDI/TCP, saved and starred connections, reconnect, connect on start, FIB errors |
 | Top bar | pages Receiver, Directory, Recorder, Log; search (Cmd / Ctrl + K); title bar on macOS |
 | Service | DL, DL+, SLS, PAD usage, history of labels (by day) and slides |
-| Ensemble | CU bar with gaps and conflicts, tiles, table |
+| Ensemble | CU bar with gaps and conflicts, tiles, table with PTY |
 | Audio | meter with peak hold, EBU R128, true peak, correlation, spectrum, spectrogram |
 | Recorder | all services for an hour, waveforms, silences, playback |
 | Directory | scan of hosts and port ranges on request |
@@ -43,8 +43,11 @@ feature list of ediscope; the implementation is independent of it (see AGENTS.md
      look centred. Proposed, not decided: `HEIGHT` in `src/ui/header.rs`.
    - Name of the settings and cache directories. It still is `edinburgh-gui` (`NAME` in `src/main.rs`,
      `core/src/backend.rs`), so that connections and history are kept. Renaming needs a migration.
-2. **Decoder additions** in EDInburgh, as small as possible: timing and margin of the EDI frames, number of
-   FIB errors, PTY, PAD conformance.
+2. **Decoder additions** in EDInburgh, as small as possible. FIB errors and PTY are done. Next:
+   - Timing and margin of the EDI frames. `DetiTag::from_bytes` skips the timestamp (ATST) so far. Streams
+     with UTCO and Seconds of 0 only have a relative one (TS 102 693, 5.1.3), so no margin. A source may
+     start with a burst of older frames, not to be counted: about 3.5 s on `edi-proxy-ch-1`.
+   - PAD conformance.
 3. **Signalling tab**: announcements, service following, repetition rates of the FIGs, MNSC.
 4. **Input**: EDI over UDP, PFT with FEC.
 5. **Recorder**: export of a selection, level statistics per service.
@@ -60,6 +63,10 @@ the output device and its loss while playing, packaging and icon, CI, licence.
 | `edi-proxy-ch-1.digris.net:8855` | EId 0x4401 "DIG D04 - ZH", 19 services, all 864 CUs. The only one used with SPI: SubCh 30, address 1, one SI and 60 logos, no PI. A complete carousel takes 5 to 9 minutes |
 | `edi-proxy-ch-1.digris.net:8851-8866` | range for the scan |
 | `edi-proxy-1.digris.net:8110-8125` | range for the scan, 9 ensembles from Germany, no SPI |
+| `143.110.165.229:10001` / `:10002` | test multiplexes, Rust port of the mux / C++ fork |
+
+Timestamps: absolute on `edi-proxy-ch-1` (frames arrive about 2 s ahead) and on the test multiplexes (10 to
+50 ms late), only relative on `edi-proxy-1`.
 
 Seen on 8855: a logo of "Positive", `87226607.png`, is announced as PNG but is a JPEG (shown in amber).
 "GDS.FM" has a black logo with transparency, useful to check the dark theme. "Suisse Podcast" has no audio.

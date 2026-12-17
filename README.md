@@ -43,11 +43,13 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
   can be named, starred and set to start with a service. There are options to reconnect automatically after a loss of the
   connection (also if no data is received for 5 s), and to connect on start.
 - Receiver: the services, and tabs for the selected service (DL, DL+, SLS, PAD usage), ensemble, audio
-  and SPI. The line at the bottom has the ensemble and the receive rate.
+  and SPI. The line at the bottom has the ensemble, the number of FIBs with
+  CRC errors (red if there are any) and the receive rate.
 - Ensemble: the capacity bar shows which of the 864 CUs each sub-channel uses. CUs assigned twice or
   beyond the end are red, sub-channels without a service amber. Click a block to select its service,
   double click to play it. Below are all services as tiles, with slide, DL, PAD rate and level, or as
-  a table (PAD in kbit/s, average of 10 s).
+  a table (PAD in kbit/s, average of 10 s). The programme type (PTY) is in the table and on the page of
+  the service, which also tells if it is dynamic, i.e. follows the items within a programme.
 - Audio: loudness (EBU R128), true peak, stereo correlation, spectrum in twelfth octaves and
   spectrogram of the service heard.
 - Recorder: see below.

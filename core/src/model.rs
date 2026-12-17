@@ -11,7 +11,7 @@ use dablib::dab::msc::PadStats;
 use dablib::dab::pad::dl::DlObject;
 use dablib::dab::spi::SpiServiceLogo;
 use dablib::dab::spi::model::MultimediaKind;
-use dablib::dab::{Ensemble, ServiceComponent, Subchannel, Transport};
+use dablib::dab::{Ensemble, ProgrammeType, ServiceComponent, Subchannel, Transport};
 
 use crate::analysis::Analysis;
 use crate::history::{History, Seen, ServiceKey, Slide, Text};
@@ -194,6 +194,9 @@ pub struct Stats {
     pub bytes: u64,
     pub frames: u64,
     pub kbps: f64,
+    /// FIBs received, and those discarded because of a CRC error
+    pub fibs: u64,
+    pub fib_errors: u64,
 }
 
 /// A service component with everything needed to list it.
@@ -201,6 +204,8 @@ pub struct Component<'a> {
     pub id: ComponentId,
     pub label: &'a str,
     pub short_label: &'a str,
+    /// Programme type of the service, it applies to audio only.
+    pub pty: Option<&'a ProgrammeType>,
     pub component: &'a ServiceComponent,
     pub subchannel: Option<&'a Subchannel>,
 }
@@ -234,6 +239,15 @@ impl Component<'_> {
             .map(|a| a.to_string())
             .collect();
         apps.join(" ")
+    }
+
+    /// Name of the programme type, or the code if it has none.
+    pub fn pty(&self) -> String {
+        let Some(pty) = self.pty.filter(|_| self.is_audio()) else {
+            return String::new();
+        };
+        pty.name
+            .map_or_else(|| format!("code {}", pty.code), str::to_owned)
     }
 
     pub fn language(&self) -> String {
@@ -374,11 +388,14 @@ impl State {
             }
             DabEvent::SpiDirectoryReceived(directory) => self.spi.set_directory(directory),
             DabEvent::SpiRawObjectReceived(object) => self.spi.add_object(object),
+            DabEvent::DabStatsUpdated(stats) => {
+                self.stats.fibs = stats.fibs;
+                self.stats.fib_errors = stats.fib_errors;
+            }
             DabEvent::AacpFramesExtracted(_)
             | DabEvent::MotImageReceived(_)
             | DabEvent::SpiServiceLogoReceived(_)
-            | DabEvent::MotHeaderReceived(_)
-            | DabEvent::DabStatsUpdated(_) => {}
+            | DabEvent::MotHeaderReceived(_) => {}
         }
     }
 
@@ -487,6 +504,7 @@ impl State {
                     },
                     label: service.label.as_deref().unwrap_or("(no label)"),
                     short_label: service.short_label.as_deref().unwrap_or_default(),
+                    pty: service.pty.as_ref(),
                     component,
                     subchannel: ensemble.subchannels.iter().find(|s| s.id == component.scid),
                 })
@@ -573,6 +591,35 @@ mod tests {
         assert_eq!(components[0].id.scid, 9);
         assert!(components[0].is_audio() && components[0].subchannel.is_some());
         assert_eq!(components[1].label, "Service 4002");
+    }
+
+    #[test]
+    fn shows_the_fib_errors_of_the_decoder() {
+        let mut stats = dablib::dab::DabStats::new();
+        (stats.fibs, stats.fib_errors) = (300, 2);
+        let mut state = State::default();
+        state.apply(DabEvent::DabStatsUpdated(stats));
+        assert_eq!((state.stats.fibs, state.stats.fib_errors), (300, 2));
+    }
+
+    #[test]
+    fn names_the_programme_type_of_audio_only() {
+        let mut state = State::default();
+        state.set_ensemble(ensemble(0x4001, &[(0x4001, 9)]));
+        assert_eq!(state.components()[0].pty(), "Pop Music");
+
+        let mut ensemble = state.ensemble.take().unwrap();
+        ensemble.services[0].pty = Some(ProgrammeType {
+            code: 31,
+            name: None,
+            dynamic: false,
+        });
+        state.set_ensemble(ensemble.clone());
+        assert_eq!(state.components()[0].pty(), "code 31");
+
+        ensemble.services[0].components[0].transport = Transport::PacketData;
+        state.set_ensemble(ensemble);
+        assert_eq!(state.components()[0].pty(), "");
     }
 
     #[test]

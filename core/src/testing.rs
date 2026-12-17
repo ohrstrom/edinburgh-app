@@ -47,7 +47,12 @@ pub fn packets(eid: u16, services: &[(u16, u8)]) -> Vec<Vec<u8>> {
         let [s0, s1] = sid.to_be_bytes();
         frames.push(vec![
             vec![5, 1, scid << 2, 0, 0x88, 48],
-            vec![6, 2, s0, s1, 1, 63, (scid << 2) | 2],
+            [
+                // service, programme type: pop music, dynamic
+                [6, 2, s0, s1, 1, 63, (scid << 2) | 2].as_slice(),
+                &[5, 17, s0, s1, 0x80, 10],
+            ]
+            .concat(),
             label(1, sid, &format!("Service {sid:04X}")),
         ]);
     }

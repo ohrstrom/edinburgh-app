@@ -141,6 +141,9 @@ features are a reference, not its code: both implementations are to be compared 
 
 **Receive rate.** `DabStats::rx_rate` in `dablib` is always 0, so the GUI calculates it.
 
+**Programme type.** Names are those of TS 101 756 table 12. The table for North America is not supported.
+Data services have none, as the code applies to the audio components only (EN 300 401, 8.1.5).
+
 ## Features compared to CLI and web UI
 
 | Feature | CLI | Web | GUI |
@@ -155,6 +158,7 @@ features are a reference, not its code: both implementations are to be compared 
 | SPI object content | dump | yes | yes |
 | SPI objects not received yet | | | yes |
 | Logo cache | | yes | yes |
+| Programme type, FIB errors | | | yes |
 | DL and SLS history | | | yes |
 | Loudness, spectrum | | | yes |
 | Recorder, multitrack view | | | yes |

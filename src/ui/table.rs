@@ -10,9 +10,9 @@ use super::widgets::caption;
 use edinburgh_app_core::backend::Command;
 use edinburgh_app_core::model::{Picture, State};
 
-const COLUMNS: [&str; 13] = [
-    "SC", "SId", "Label", "Short", "Language", "Prot.", "CUs", "SA", "kbit/s", "Format", "PAD",
-    "DL", "SLS",
+const COLUMNS: [&str; 14] = [
+    "SC", "SId", "Label", "Short", "Language", "PTY", "Prot.", "CUs", "SA", "kbit/s", "Format",
+    "PAD", "DL", "SLS",
 ];
 
 pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Command>) {
@@ -53,6 +53,7 @@ pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comm
                         component.label.to_owned(),
                         component.short_label.to_owned(),
                         component.language(),
+                        component.pty(),
                         subchannel.and_then(|s| s.pl.clone()).unwrap_or_default(),
                         number(subchannel.and_then(|s| s.size)),
                         number(subchannel.and_then(|s| s.start)),

@@ -66,9 +66,15 @@ pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comm
 }
 
 fn technical(ui: &mut Ui, component: &Component) {
+    let dynamic = component.pty.is_some_and(|p| p.dynamic);
+    let mut pty = component.pty();
+    if dynamic && !pty.is_empty() {
+        pty += " (dynamic)";
+    }
     let mut rows = vec![
         ("SubCh", component.id.scid.to_string()),
         ("Language", component.language()),
+        ("Programme type", pty),
         ("Applications", component.user_apps()),
     ];
     if let Some(s) = component.subchannel {
