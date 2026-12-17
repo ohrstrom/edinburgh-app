@@ -33,9 +33,9 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
   With `host:port` it offers to connect. Without a text it shows the recent connections.
 - Click a service to show it, double click it or use its button to play it. The service shown
   and the one playing are independent.
-- Player: shows the playing service, a click on it goes back to its page. The level meter has RMS
-  (solid), peak and peak hold in dBFS, measured before the volume control. The fields at its end
-  light up when full scale is exceeded, a click resets them.
+- Player: shows the playing service, a click on it goes back to its page. The level meter has the
+  peak (bright), RMS (dimmed around it) and peak hold (line and value) in dBFS, measured before the volume
+  control. The fields at its end light up when full scale is exceeded, a click resets them.
 - The filter above the list (Ctrl / Cmd + F) finds services by label or SId. Enter selects the first
   match, Escape clears it. Data services, e.g. SPI, are in a group of their own below.
 - Up / Down: select a service of those listed, Enter: play, Escape: stop.

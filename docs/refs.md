@@ -10,6 +10,8 @@ Clones in `ref/`, which git ignores. Read only, and no code is copied, see [AGEN
 | `craft-launcher` | `storytold/craft-launcher` | MIT or Apache-2.0 | look: top bar, search, fonts, borders (egui) |
 | `ediscope` | `YoannQueret/ediscope` | GPL-3.0, based on DABlin | list of features only, see [AGENTS.md](../AGENTS.md) |
 | `ls-stream-recorder` | `digris/ls-stream-recorder` | none found | idea of the multitrack recorder |
+| `meters.lv2` | `x42/meters.lv2` | GPL-2.0 | level meters: concepts, ballistics, scales |
+| `playout-rs` | a copy, not a clone | MIT | look and scale of the level meter (`web-ui/components/engine/level-meter.tsx`) |
 | `rtrack` | `shakfu/rtrack` | GPL-3.0 | structure of an egui app with a separate core |
 
 ```shell

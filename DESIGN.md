@@ -52,7 +52,7 @@ hidden and not painted, hence the backend thread.
 
 **Own look with plain egui widgets.** `ui/theme.rs` sets two palettes through the styles of egui
 (brand for main actions and selection, live green, mark turquoise for progress, amber and red for
-warnings and errors; audio signals have the text color, so white on dark),
+warnings and errors; waveforms and spectra have the text color, so white on dark),
 `ui/widgets.rs` has a few helpers (card, badge, segmented tabs, primary button). Keyboard and
 screen reader support come from egui, widgets painted here have to report their name and state.
 The shapes follow [craft-launcher](https://github.com/storytold/craft-launcher), also made with egui
@@ -70,7 +70,7 @@ narrows the list instead of leading elsewhere.
 **State behind a mutex, not events to the UI.** An event queue would grow while nothing is
 painted. The lock is held while the panels are built, not while painting. Images are decoded
 before taking it. The backend signals changes, the UI limits the repaints
-to 20 per second; while playing it repaints at 30 per second for the meter.
+to 20 per second; while playing or showing the tiles it repaints at 30 per second for the meters.
 
 **One backend per process.** `dablib::dab::bus::init_event_bus` panics on a second call. The
 backend therefore lives as long as the app, and each connection gets a new `DabSource`. Events
@@ -111,6 +111,13 @@ and after a reconnect it is set forward to the wall clock: both leave a gap. The
 at the time they were received completely. Each process has its own directory with a lock file:
 directories of crashed processes are removed at the next recording. Recording 17 services takes about
 8 % of a core (Apple Silicon, optimized build).
+
+**Level meters.** `core/src/meter.rs` has the values and the scale, `bar` in `src/ui/meter.rs` paints one channel
+into any place, horizontal or vertical: the player and the tiles use both. Values follow the
+[x42 meters](https://x42-plugins.com/x42/x42-meters): the peak falls by 13.3 dB/s, the RMS is integrated over
+about 600 ms, colors change at -9 and -3 dBFS. The peak is the sample peak, the true peak is in the Audio
+tab. Peaks are held for 2 s. The scale has more room at the top than the one of IEC 60268-18. The tiles have
+one bar with the louder channel, from levels of 120 ms.
 
 **Levels of all services** on the tiles come from the same thread. It decodes everything only while
 the tiles are shown, without writing files (`Command::Monitor`).

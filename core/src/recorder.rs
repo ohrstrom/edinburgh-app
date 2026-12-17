@@ -271,10 +271,11 @@ impl Recording {
         segments.map(|s| u64::from(s.len)).sum()
     }
 
-    pub fn latest_level(&self, id: ComponentId) -> Option<[f32; 2]> {
+    /// With the time of its measurement.
+    pub fn latest_level(&self, id: ComponentId) -> Option<(Instant, [f32; 2])> {
         const MAX_AGE: Duration = Duration::from_secs(1);
         let (at, level) = self.levels.get(&id)?;
-        (at.elapsed() < MAX_AGE).then_some(*level)
+        (at.elapsed() < MAX_AGE).then_some((*at, *level))
     }
 
     pub fn track(&self, id: ComponentId) -> Option<&Track> {

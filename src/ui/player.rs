@@ -28,7 +28,8 @@ pub fn show(
     ui.allocate_ui_with_layout(row, Layout::right_to_left(Align::Center), |ui| {
         volume(ui, view, commands);
         ui.add_space(8.0);
-        super::meter::show(ui, &mut view.meter);
+        let width = (ui.available_width() * 0.4).clamp(300.0, 520.0);
+        super::meter::show(ui, &mut view.meter, width);
         ui.add_space(8.0);
         // what is left
         let rest = ui.available_size();

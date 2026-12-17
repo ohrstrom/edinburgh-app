@@ -9,7 +9,6 @@ use egui::{
 use dablib::dab::Subchannel;
 use edinburgh_app_core::backend::Command;
 use edinburgh_app_core::capacity::{Occupancy, TOTAL, occupancy};
-use edinburgh_app_core::meter::FLOOR_DB;
 use edinburgh_app_core::model::{Component, State};
 use edinburgh_app_core::pad;
 use edinburgh_app_core::recorder::Recording;
@@ -25,7 +24,7 @@ pub enum Services {
 }
 
 const BAR_HEIGHT: f32 = 44.0;
-const TILE: egui::Vec2 = vec2(270.0, 116.0);
+const TILE: egui::Vec2 = vec2(270.0, 96.0);
 const SPACING: f32 = 8.0;
 
 pub fn show(
@@ -270,6 +269,8 @@ fn tiles(
     commands: &mut Vec<Command>,
 ) {
     let audio: Vec<_> = components.iter().filter(|c| c.is_audio()).collect();
+    view.meters
+        .retain(|id, _| audio.iter().any(|c| c.id == *id));
     let available = ui.available_width();
     let columns = (((available + SPACING) / (TILE.x + SPACING)) as usize).max(1);
     let width = (available - SPACING * (columns - 1) as f32) / columns as f32;
@@ -282,7 +283,8 @@ fn tiles(
                         ui.allocate_exact_size(vec2(width, TILE.y), Sense::click());
                     if ui.is_rect_visible(rect) {
                         let level = recording.latest_level(component.id);
-                        tile(ui, state, component, level, rect, &response, view);
+                        view.meters.entry(component.id).or_default().follow(level);
+                        tile(ui, state, component, rect, &response, view);
                     }
                     if response.clicked() {
                         view.selected = Some(component.id);
@@ -300,13 +302,12 @@ fn tile(
     ui: &mut Ui,
     state: &State,
     component: &Component,
-    level: Option<[f32; 2]>,
     rect: Rect,
     response: &Response,
     view: &mut View,
 ) {
-    const SLIDE: egui::Vec2 = vec2(96.0, 72.0);
-    const METER_HEIGHT: f32 = 5.0;
+    const SLIDE: egui::Vec2 = vec2(101.0, 76.0);
+    const METER_WIDTH: f32 = 8.0;
     let selected = view.selected == Some(component.id);
     let playing = state.heard() == Some(component.id);
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, component.label));
@@ -343,7 +344,7 @@ fn tile(
 
     let text = Rect::from_min_max(
         pos2(image.right() + 10.0, inner.top()),
-        pos2(inner.right(), image.bottom() + 2.0),
+        pos2(inner.right() - METER_WIDTH - 10.0, inner.bottom()),
     );
     let builder = UiBuilder::new()
         .max_rect(text)
@@ -374,15 +375,8 @@ fn tile(
     ui.painter()
         .galley(ui.cursor().min, galley, visuals.text_color());
 
-    let meter = Rect::from_min_max(pos2(inner.left(), inner.bottom() - METER_HEIGHT), inner.max);
-    let painter = ui.painter_at(rect);
-    painter.rect_filled(meter, 1.0, visuals.widgets.hovered.bg_fill);
-    let Some([peak, rms]) = level else {
-        return;
-    };
-    let signal = visuals.text_color();
-    for (level, color) in [(peak, signal.gamma_multiply(0.45)), (rms, signal)] {
-        let right = egui::remap_clamp(level, FLOOR_DB..=0.0, meter.x_range());
-        painter.rect_filled(meter.with_max_x(right), 1.0, color);
+    if let Some(meter) = view.meters.get(&component.id) {
+        let place = inner.with_min_x(inner.right() - METER_WIDTH);
+        super::meter::bar(&ui.painter_at(rect), &visuals, place, meter, 0);
     }
 }

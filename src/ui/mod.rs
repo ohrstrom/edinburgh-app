@@ -67,6 +67,8 @@ pub struct View {
     pub recorder: recorder::RecorderView,
     pub spi: spi::SpiView,
     pub services: ensemble::Services,
+    /// Levels on the tiles.
+    pub meters: HashMap<ComponentId, Meter>,
     pub list: services::ServiceList,
     /// The levels of all services are measured for this view.
     pub monitored: bool,

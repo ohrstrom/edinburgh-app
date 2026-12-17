@@ -24,7 +24,7 @@ const STORAGE_SCAN_TARGETS: &str = "scan_targets";
 const STORAGE_SCAN_FOUND: &str = "scan_found";
 /// Upper limit for the repaint rate caused by received data.
 const REPAINT_INTERVAL: Duration = Duration::from_millis(50);
-/// While playing the level meter is animated.
+/// While level meters are animated.
 const METER_INTERVAL: Duration = Duration::from_millis(33);
 
 pub struct GuiApp {
@@ -181,6 +181,9 @@ fn show(
     if view.monitored != monitored {
         view.monitored = monitored;
         commands.push(Command::Monitor(monitored));
+    }
+    if monitored {
+        ui.ctx().request_repaint_after(METER_INTERVAL);
     }
     view.typing = ui.ctx().text_edit_focused();
     view.textures.remove_unused();
