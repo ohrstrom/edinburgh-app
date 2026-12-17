@@ -30,6 +30,7 @@ EDI/TCP -> Framer -> DabSource -> event bus -> State  <-------- panels read it e
 - `audio.rs`: AAC decoding (faad2) and playback (rodio).
 - `meter.rs`, `pad.rs`, `format.rs`: level meter, PAD usage and texts for display.
 - `timing.rs`: margin of the EDI frames.
+- `update.rs`, `update/macos.rs`: newer releases on GitHub, replacing the app on macOS.
 - `testing.rs`: synthetic EDI for tests (feature `testing`).
 
 `src/` is the egui interface:
@@ -39,6 +40,7 @@ EDI/TCP -> Framer -> DabSource -> event bus -> State  <-------- panels read it e
 - `ui/theme.rs`, `ui/widgets.rs`: colors, small building blocks.
 - `ui/icons.rs`: icons, painted from lines.
 - `ui/header.rs`, `ui/search.rs`: top bar, status line, search.
+- `ui/update.rs`: version in the status line, offer of an update.
 - `ui/`: otherwise one file per panel. Panels read `State`, write only `View` (selection, tab, textures)
   and push `Command`s.
 
@@ -184,6 +186,13 @@ Data services have none, as the code applies to the audio components only (EN 30
 Intel computer is needed to build it. Made with the tools of Apple only, by the same script locally and on
 GitHub. The bundle identifier `ch.digris.edinburgh` must not change after the first release.
 
+**Updates.** The releases on GitHub are the only source, no server or manifest of our own. The thread of the
+updater is separate from the backend, as the HTTP client (`ureq`) blocks. Nothing is installed without a click,
+because a restart interrupts listening and deletes recordings. On macOS the new app is copied beside the old one,
+has to be notarized and signed with our Team ID, and has to start and report the expected version, before both are
+swapped by renaming. A shell waits for the end of the old one, which saves the settings, and opens the new one.
+Linux and Windows only get a link: their packages are not signed. A build for the App Store has to leave this out.
+
 **Licence.** GPL because of FAAD2. "Or later", as `winit` and `cpal` are Apache-2.0 only, which is compatible with
 version 3 but not with version 2. For the App Store, whose terms do not go together with the GPL, FAAD2 would
 have to be replaced.
@@ -214,7 +223,7 @@ have to be replaced.
 
 ## Open
 
-- Missing features from the table above. The air receiver needs an HTTP client.
+- Missing features from the table above. The air receiver can use the HTTP client of the updates.
 - Recorder: export of a selection, level statistics per service.
 - Loss of the audio device while playing, selection of the output device.
 - Packages: signature for Windows, icon (a placeholder, see `devsupport/icon/icon.py`), App Store.

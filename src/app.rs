@@ -5,6 +5,7 @@ use std::time::Duration;
 use egui::{CentralPanel, Frame, Key, Margin, Panel};
 
 use crate::ui::connections::Connections;
+use crate::ui::update::UpdateView;
 use crate::ui::{
     Page, Tab, View, audio, detail, directory, ensemble, header, log, player, recorder, services,
     signalling, spi, theme, widgets,
@@ -14,6 +15,7 @@ use edinburgh_app_core::cli::Startup;
 use edinburgh_app_core::format::now;
 use edinburgh_app_core::model::State;
 use edinburgh_app_core::recorder::Recording;
+use edinburgh_app_core::update::{Activity, Request, Updater};
 
 const DEFAULT_ADDR: &str = "edi-proxy-1.digris.net:8112";
 const STORAGE_ADDR: &str = "addr";
@@ -22,6 +24,7 @@ const STORAGE_RECORDER: &str = "recorder";
 const STORAGE_CONNECTIONS: &str = "connections";
 const STORAGE_SCAN_TARGETS: &str = "scan_targets";
 const STORAGE_SCAN_FOUND: &str = "scan_found";
+const STORAGE_UPDATES: &str = "updates";
 /// Upper limit for the repaint rate caused by received data.
 const REPAINT_INTERVAL: Duration = Duration::from_millis(50);
 /// While level meters are animated.
@@ -29,6 +32,7 @@ const METER_INTERVAL: Duration = Duration::from_millis(33);
 
 pub struct GuiApp {
     backend: Backend,
+    updater: Updater,
     view: View,
 }
 
@@ -58,6 +62,10 @@ impl GuiApp {
             connections,
             recorder: recorder::RecorderView::new(load(cc.storage, STORAGE_RECORDER)),
             directory: directory::Directory::new(load(cc.storage, STORAGE_SCAN_TARGETS)),
+            update: UpdateView {
+                automatic: stored(STORAGE_UPDATES).is_none_or(|v| v != "false"),
+                ..Default::default()
+            },
             ..Default::default()
         };
 
@@ -74,13 +82,25 @@ impl GuiApp {
         } else if view.connections.on_start {
             backend.send(view.connections.connect(&view.addr));
         }
-        Ok(Self { backend, view })
+        let updater = {
+            let ctx = cc.egui_ctx.clone();
+            Updater::spawn(move || ctx.request_repaint())?
+        };
+        // not while developing
+        let automatic = view.update.automatic && !cfg!(debug_assertions);
+        updater.send(Request::Automatic(automatic));
+        Ok(Self {
+            backend,
+            updater,
+            view,
+        })
     }
 }
 
 impl eframe::App for GuiApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let mut commands = Vec::new();
+        self.view.update.status = self.updater.status();
         {
             let mut state = self.backend.state();
             if self.backend.crashed() {
@@ -92,11 +112,19 @@ impl eframe::App for GuiApp {
         for command in commands {
             self.backend.send(command);
         }
+        if let Some(request) = self.view.update.request.take() {
+            self.updater.send(request);
+        }
+        if self.view.update.status.activity == Activity::Installed {
+            // the new version waits for that
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         storage.set_string(STORAGE_ADDR, self.view.addr.clone());
         storage.set_string(STORAGE_VOLUME, self.view.volume.to_string());
+        storage.set_string(STORAGE_UPDATES, self.view.update.automatic.to_string());
         eframe::set_value(storage, STORAGE_RECORDER, &self.view.recorder.settings);
         eframe::set_value(storage, STORAGE_CONNECTIONS, &self.view.connections);
         eframe::set_value(storage, STORAGE_SCAN_TARGETS, &self.view.directory.targets);
@@ -152,7 +180,7 @@ fn show(
     }
     Panel::bottom("status")
         .frame(bar)
-        .show(ui, |ui| header::status(ui, state));
+        .show(ui, |ui| header::status(ui, state, recording, view));
     Panel::bottom("player")
         .frame(bar)
         .show(ui, |ui| player::show(ui, state, recording, view, commands));

@@ -18,6 +18,7 @@ pub mod signalling;
 pub mod spi;
 pub mod table;
 pub mod theme;
+pub mod update;
 pub mod widgets;
 
 use std::collections::HashMap;
@@ -78,6 +79,7 @@ pub struct View {
     pub monitored: bool,
     /// The service tab shows the history instead of the latest content.
     pub history: bool,
+    pub update: update::UpdateView,
     /// The slide of the history shown in full size.
     pub slide: Option<edinburgh_app_core::history::Slide>,
 }

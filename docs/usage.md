@@ -49,6 +49,11 @@
 - Service > History: slides and dynamic labels received earlier, for every service of the ensemble,
   not only the one playing. Click a slide to enlarge it.
 - Log: the latest messages by level, also those of the decoders. "Copy" copies the list shown.
+- Version: at the right of the line at the bottom. A click shows if it is up to date. When there is a newer one
+  it says "Update to …": on macOS it can be installed right there, the app then restarts. This ends what is
+  playing and deletes the recordings. On Linux and Windows, or if the app was started from the disk image, it
+  opens the download page. GitHub is asked for the releases at start and once a day, which can be switched
+  off there. Release candidates are only offered to those who run one.
 - Directory: add scan targets as `host:port` or `host:first-last` and scan them on request.
   The connected ensemble is shown right there, as in the Ensemble tab, also if no scan found it. The others
   open with a click and look the same, without levels and PAD: double click a service to connect and play it.

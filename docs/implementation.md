@@ -26,6 +26,7 @@ dablib = { path = "../../odr/edinburgh/dablib" }
 | Recorder | all services for an hour, waveforms, labels and slides, silences, playback |
 | Directory | scan of hosts and port ranges on request, tiles and table of every ensemble found |
 | SPI | services with logos and bearers, schedule, objects with checks, image / text / hex |
+| Updates | version in the status line, check of the releases on GitHub, installation on macOS |
 | Log | messages of the app and of `dablib`, by level |
 
 Not tested so far:
@@ -34,6 +35,7 @@ Not tested so far:
 - Recording for a full hour, real silences, gaps and conflicts in the CU bar.
 - Running announcements, EWS alerts and PAD faults on air. Only synthetic ones were used, support is signalled on
   `edi-proxy-1` (8111 to 8114, 8118: traffic), participation in EWS on 8114, 8118, 8119 and 8120.
+- An update from one published release to the next, with the restart. Its parts were tested.
 - Linux, JACK.
 
 ## Next
@@ -54,7 +56,7 @@ feature list of ediscope; the implementation is independent of it (see [AGENTS.m
 5. **Recorder**: export of a selection, level statistics per service.
 6. **RadioDNS**: lookup for the services, SPI over IP. Sends requests to the outside, so only on request.
 
-Later: the air receiver (status, tuning, scan; needs an HTTP client), SPI dump to a directory, selection of
+Later: the air receiver (status, tuning, scan), SPI dump to a directory, selection of
 the output device and its loss while playing, final icon, signed packages for
 Windows, App Store (needs another AAC decoder than FAAD2 and the sandbox).
 

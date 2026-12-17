@@ -22,3 +22,4 @@ pub mod spi;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod timing;
+pub mod update;

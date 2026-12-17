@@ -17,6 +17,16 @@ numbers are allowed there.
    ```
 4. [release.yml](../.github/workflows/release.yml) attaches the packages to a draft release, with `-rc` as a pre-release. Check and publish it.
 
+Apps in use offer the release as soon as it is published. They need the tag `vVERSION`, the name
+`EDInburgh-VERSION-macos.dmg`, the bundle identifier, the name of the program in it and the Team ID
+as they are: with other ones the installed versions cannot update themselves any more.
+[update/macos.rs](../core/src/update/macos.rs) checks them. To test that with a notarized image:
+
+```shell
+EDI_DMG=$PWD/target/dist/EDInburgh-VERSION-macos.dmg EDI_DMG_VERSION=VERSION \
+  cargo test -p edinburgh-app-core --lib notarized -- --ignored
+```
+
 | Package | Runs on |
 | --- | --- |
 | `EDInburgh-VERSION-macos.dmg` | macOS 11 or later, Apple silicon and Intel. Signed and notarized |

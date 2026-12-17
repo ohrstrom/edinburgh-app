@@ -13,7 +13,7 @@ use edinburgh_app_core::timing::Timing;
 
 use super::icons::{self, Icon};
 use super::widgets::{caption, icon_button, primary_button, segmented, small, strong};
-use super::{Page, View, connections, search, theme};
+use super::{Page, View, connections, search, theme, update};
 
 const HEIGHT: f32 = 52.0;
 const CONTROL: f32 = 32.0;
@@ -197,12 +197,14 @@ fn address(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comma
 }
 
 /// Facts about the ensemble and the connection.
-pub fn status(ui: &mut Ui, state: &State) {
+pub fn status(ui: &mut Ui, state: &State, recording: &Recording, view: &mut View) {
     ui.add_space(3.0);
     let size = vec2(ui.available_width(), ui.spacing().interact_size.y);
     // the right side first: the left one gets what remains
     ui.allocate_ui_with_layout(size, Layout::right_to_left(Align::Center), |ui| {
+        update::version(ui, recording, &mut view.update);
         if state.link == Link::Connected {
+            ui.add_space(6.0);
             reception(ui, &state.stats);
         }
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
