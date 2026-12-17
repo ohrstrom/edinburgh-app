@@ -1,0 +1,98 @@
+# Implementation: state and plan
+
+As of 2026-12-17, when the code moved here from `gui/` of the EDInburgh repository (branch `feat/gui`).
+
+## The decoder
+
+`dablib` comes from the branch `next` of EDInburgh, `Cargo.lock` has the exact commit. After changes there
+are pushed: `cargo update -p dablib`, then the checks. To try changes before that, add this to `Cargo.toml`
+for the time being, and do not commit it:
+
+```toml
+[patch."https://github.com/Opendigitalradio/edinburgh"]
+dablib = { path = "../../odr/edinburgh/dablib" }
+```
+
+## Done
+
+| Part | State |
+| --- | --- |
+| Connection | EDI/TCP, saved and starred connections, reconnect, connect on start |
+| Top bar | pages Receiver, Directory, Recorder, Log; search (Cmd / Ctrl + K); title bar on macOS |
+| Service | DL, DL+, SLS, PAD usage, history of labels (by day) and slides |
+| Ensemble | CU bar with gaps and conflicts, tiles, table |
+| Audio | meter with peak hold, EBU R128, true peak, correlation, spectrum, spectrogram |
+| Recorder | all services for an hour, waveforms, silences, playback |
+| Directory | scan of hosts and port ranges on request |
+| SPI | services with logos and bearers, schedule, objects with checks, image / text / hex |
+| Log | messages of the app and of `dablib`, by level |
+
+Not tested so far:
+
+- SPI schedule with real data. No source with PI is known, only synthetic schedules were used.
+- Recording for a full hour, real silences, gaps and conflicts in the CU bar.
+- Linux, JACK.
+
+## Next
+
+In this order, each step complete with tests, pictures and docs. The scope of steps 2 to 6 comes from the
+feature list of ediscope; the implementation is independent of it (see AGENTS.md).
+
+1. **Small things**, as they come up:
+   - The window buttons of macOS are above the middle of the top bar (52 pt). A bar of about 44 pt would
+     look centred. Proposed, not decided: `HEIGHT` in `src/ui/header.rs`.
+   - Name of the settings and cache directories. It still is `edinburgh-gui` (`NAME` in `src/main.rs`,
+     `core/src/backend.rs`), so that connections and history are kept. Renaming needs a migration.
+2. **Decoder additions** in EDInburgh, as small as possible: timing and margin of the EDI frames, number of
+   FIB errors, PTY, PAD conformance.
+3. **Signalling tab**: announcements, service following, repetition rates of the FIGs, MNSC.
+4. **Input**: EDI over UDP, PFT with FEC.
+5. **Recorder**: export of a selection, level statistics per service.
+6. **RadioDNS**: lookup for the services, SPI over IP. Sends requests to the outside, so only on request.
+
+Later: the air receiver (status, tuning, scan; needs an HTTP client), SPI dump to a directory, selection of
+the output device and its loss while playing, packaging and icon, CI, licence.
+
+## Live sources
+
+| Address | What |
+| --- | --- |
+| `edi-proxy-ch-1.digris.net:8855` | EId 0x4401 "DIG D04 - ZH", 19 services, all 864 CUs. The only one used with SPI: SubCh 30, address 1, one SI and 60 logos, no PI. A complete carousel takes 5 to 9 minutes |
+| `edi-proxy-ch-1.digris.net:8851-8866` | range for the scan |
+| `edi-proxy-1.digris.net:8110-8125` | range for the scan, 9 ensembles from Germany, no SPI |
+
+Seen on 8855: a logo of "Positive", `87226607.png`, is announced as PNG but is a JPEG (shown in amber).
+"GDS.FM" has a black logo with transparency, useful to check the dark theme. "Suisse Podcast" has no audio.
+
+## Good to know
+
+egui 0.38:
+
+- Named font families panic until the fonts are installed, and `set_fonts` takes effect in the next frame.
+  Tests call `theme::setup(&ctx)` before the first frame.
+- `RichText::strong` only changes the color. Use `widgets::strong` for a heavier font.
+- Widgets painted here need `widget_info` for screen readers. Tests also find them by that name.
+- Use `ui.scope_id()`, not `ui.id()`. `RawInput` has no `modifiers`: they are in the events.
+- A popup remembers its height from the last frame. A `ScrollArea` inside needs `min_scrolled_height`.
+- Labels in clickable rows must not be selectable, they would take the clicks.
+- `horizontal_wrapped` makes rows as high as a button. For text only, use `horizontal_top` with columns.
+- egui_kittest advances 0.25 s per step: too slow for double clicks, unless the limit is raised.
+
+Others:
+
+- `dablib::dab::bus::init_event_bus` works once per process, hence one backend per process.
+- `dablib` has no constructors for an ensemble or a schedule: `core/src/testing.rs` builds them from bytes.
+- `core/tests/logs.rs` panics on purpose, the message in the output is not a failure.
+
+## References
+
+Clones go to `ref/`, which git ignores:
+
+| Repository | For |
+| --- | --- |
+| `storytold/craft-launcher` (MIT or Apache-2.0) | look: top bar, search, fonts, borders (egui) |
+| `ohrstrom/ediscope` (GPL-3.0, based on DABlin) | list of features only, see AGENTS.md |
+| `digris/ls-stream-recorder` | idea of the multitrack recorder |
+| `shakfu/rtrack` | structure of an egui app with a separate core |
+
+Not moved, and deleted: `gui-iced` (the same with iced) and the source of egui-shadcn (tried and dropped).

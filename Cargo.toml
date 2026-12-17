@@ -1,0 +1,43 @@
+[package]
+name = "edinburgh-app"
+version.workspace = true
+edition = "2024"
+description = "Desktop GUI for introspecting and playing DAB+ ensembles from EDI"
+
+[features]
+default = []
+jack = ["edinburgh-app-core/jack"]
+
+[dependencies]
+dablib = { workspace = true }
+edinburgh-app-core = { path = "core" }
+# symbols on buttons and emojis in dynamic labels
+egui = { version = "0.38", features = ["monochrome_emoji_fonts"] }
+# glow instead of the default wgpu: smaller build, sufficient for this UI.
+# system_fonts: labels in scripts that the bundled fonts lack
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "persistence", "system_fonts", "wayland", "x11"] }
+egui_extras = { version = "0.38", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+tracing = "0.1.41"
+
+[dev-dependencies]
+edinburgh-app-core = { path = "core", features = ["testing"] }
+
+[workspace]
+members = ["core"]
+
+[workspace.package]
+version = "0.1.0"
+
+[workspace.dependencies]
+dablib = { git = "https://github.com/Opendigitalradio/edinburgh", branch = "next", version = "0.0.1" }
+
+# Audio decoding and egui are too slow without optimizations.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = true
