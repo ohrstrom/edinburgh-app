@@ -55,7 +55,8 @@ feature list of ediscope; the implementation is independent of it (see AGENTS.md
 6. **RadioDNS**: lookup for the services, SPI over IP. Sends requests to the outside, so only on request.
 
 Later: the air receiver (status, tuning, scan; needs an HTTP client), SPI dump to a directory, selection of
-the output device and its loss while playing, packaging and icon, CI, licence.
+the output device and its loss while playing, final icon, signed packages for
+Windows, App Store (needs another AAC decoder than FAAD2 and the sandbox).
 
 ## Live sources
 

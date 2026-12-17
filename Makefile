@@ -60,6 +60,11 @@ build-release:
 	  --release \
 	  --locked
 
+# disk image in target/dist, see the script for signing
+.PHONY: package-macos
+package-macos:
+	scripts/macos-bundle.sh
+
 .PHONY: install
 install:
 	cargo install --locked --path .

@@ -180,6 +180,14 @@ the normal digits.
 **Programme type.** Names are those of TS 101 756 table 12. The table for North America is not supported.
 Data services have none, as the code applies to the audio components only (EN 300 401, 8.1.5).
 
+**Packages.** One disk image for both architectures of macOS, joined with `lipo`: nobody has to choose, and no
+Intel computer is needed to build it. Made with the tools of Apple only, by the same script locally and on
+GitHub. The bundle identifier `ch.digris.edinburgh` must not change after the first release.
+
+**Licence.** GPL because of FAAD2. "Or later", as `winit` and `cpal` are Apache-2.0 only, which is compatible with
+version 3 but not with version 2. For the App Store, whose terms do not go together with the GPL, FAAD2 would
+have to be replaced.
+
 ## Features compared to CLI and web UI
 
 | Feature | CLI | Web | GUI |
@@ -209,5 +217,5 @@ Data services have none, as the code applies to the audio components only (EN 30
 - Missing features from the table above. The air receiver needs an HTTP client.
 - Recorder: export of a selection, level statistics per service.
 - Loss of the audio device while playing, selection of the output device.
-- Packaging (macOS bundle, icon), CI, licence.
+- Packages: signature for Windows, icon (a placeholder, see `devsupport/icon/icon.py`), App Store.
 - `core/src/audio.rs` and the event handling overlap with the CLI and could move to a common crate.

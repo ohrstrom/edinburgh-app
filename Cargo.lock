@@ -1043,7 +1043,7 @@ dependencies = [
 
 [[package]]
 name = "edinburgh-app"
-version = "0.1.0"
+version = "2026.12.17-rc.1"
 dependencies = [
  "dablib",
  "edinburgh-app-core",
@@ -1056,7 +1056,7 @@ dependencies = [
 
 [[package]]
 name = "edinburgh-app-core"
-version = "0.1.0"
+version = "2026.12.17-rc.1"
 dependencies = [
  "anyhow",
  "chrono",

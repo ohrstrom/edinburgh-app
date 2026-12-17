@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=EDInburgh
+Comment=Introspect and play DAB+ ensembles from EDI
+Exec=edinburgh-app
+Icon=edinburgh-app
+Categories=AudioVideo;Audio;
+StartupWMClass=edinburgh-gui

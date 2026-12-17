@@ -108,10 +108,34 @@ program is not running. Recordings are there too, in `recordings`.
 `-v` for details, `RUST_LOG` overrides the filter. Logs go to stdout. The Log page is independent
 of both: it always has the debug messages of the GUI and of `dablib`.
 
+## Licence
+
+GNU General Public License, version 2 or later, see [LICENSE](LICENSE). The decoders require it.
+
 ## Third party
+
+AAC is decoded by FAAD2: Code from FAAD2 is copyright (c) Nero AG, www.nero.com.
+
 
 The font [Figtree](https://github.com/erikdkennedy/figtree) is included under the SIL Open Font
 License, also its digits of equal width as a font of their own, see [OFL-Figtree.txt](assets/fonts/OFL-Figtree.txt).
+
+## Packages
+
+The version is a date without leading zeros, `2026.12.17`, or `2026.12.17-rc.1` for a release candidate.
+A tag with the version in `Cargo.toml`, `v2026.12.17-rc.1`, builds packages for macOS (Apple silicon and Intel, from
+macOS 11), Linux (x86_64, as recent as Ubuntu 24.04) and Windows (x86_64, not signed), and attaches them to a
+draft release. Started by hand, the workflow "Release" only builds the packages.
+
+`make package-macos` builds the disk image for macOS on this computer, without notarization. The head of
+[macos-bundle.sh](scripts/macos-bundle.sh) has the variables to sign and notarize it. The workflow needs these secrets:
+
+| Secret | Content |
+| --- | --- |
+| `MACOS_CERTIFICATE` | Developer ID Application with its private key, `.p12` in base64 |
+| `MACOS_CERTIFICATE_PASSWORD` | password of the `.p12` |
+| `NOTARY_KEY` | API key of App Store Connect, content of the `.p8` |
+| `NOTARY_KEY_ID`, `NOTARY_ISSUER` | IDs of the key and of its issuer |
 
 ## Checks
 

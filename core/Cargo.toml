@@ -1,6 +1,7 @@
 [package]
 name = "edinburgh-app-core"
 version.workspace = true
+license.workspace = true
 edition = "2024"
 description = "Backend of the EDInburgh desktop app, independent of the GUI toolkit"
 
