@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Manage read-only reference repos in ref/ (see docs/refs.md).
-#   scripts/refs.sh link   symlink ref/ into the current worktree from the main checkout
+# Manage the read-only references: repos in ref/, standards in docs/local/ (see docs/refs.md).
+#   scripts/refs.sh link   symlink ref/ and docs/local/ into the current worktree from the main checkout
 #   scripts/refs.sh pull   fast-forward every git checkout in ref/
 set -euo pipefail
 shopt -s nullglob
@@ -12,11 +12,17 @@ case "${1:-}" in
   link)
     if [ "$here" = "$main_root" ]; then
       echo "main checkout: nothing to link"
-    elif [ -e "$here/ref" ]; then
-      echo "ref already present: $here/ref"
     else
-      ln -s "$main_root/ref" "$here/ref"
-      echo "linked $here/ref -> $main_root/ref"
+      for path in ref docs/local; do
+        if [ -e "$here/$path" ]; then
+          echo "$path already present: $here/$path"
+        elif [ ! -e "$main_root/$path" ]; then
+          echo "$path: not in the main checkout, skipped"
+        else
+          ln -s "$main_root/$path" "$here/$path"
+          echo "linked $here/$path -> $main_root/$path"
+        fi
+      done
     fi
     ;;
   pull)

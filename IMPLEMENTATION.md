@@ -86,13 +86,6 @@ Others:
 
 ## References
 
-Clones go to `ref/`, which git ignores:
-
-| Repository | For |
-| --- | --- |
-| `storytold/craft-launcher` (MIT or Apache-2.0) | look: top bar, search, fonts, borders (egui) |
-| `ohrstrom/ediscope` (GPL-3.0, based on DABlin) | list of features only, see AGENTS.md |
-| `digris/ls-stream-recorder` | idea of the multitrack recorder |
-| `shakfu/rtrack` | structure of an egui app with a separate core |
+Repositories in `ref/` and the ETSI standards: see [docs/refs.md](docs/refs.md).
 
 Not moved, and deleted: `gui-iced` (the same with iced) and the source of egui-shadcn (tried and dropped).

@@ -1,1 +1,4 @@
 /target
+# also the links in worktrees
+/ref
+/docs/local

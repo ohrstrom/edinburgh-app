@@ -10,7 +10,8 @@ Keep all three up to date with the code.
 - `core/` (`edinburgh-app-core`): backend, state, audio, analysis. No UI toolkit.
 - `src/`: the egui interface, one file per panel in `src/ui/`.
 - `devsupport/render/`: pictures of the UI without a window.
-- `ref/`: clones for reference, not in git. Read only.
+- `ref/`: clones for reference, not in git. Read only. [docs/refs.md](docs/refs.md) lists them and the ETSI
+  standards.
 - `dablib`: the decoder, a crate of https://github.com/Opendigitalradio/edinburgh.
 
 ## Rules
