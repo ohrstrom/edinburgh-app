@@ -39,7 +39,7 @@ Not tested so far:
 ## Next
 
 In this order, each step complete with tests, pictures and docs. The scope of steps 2 to 6 comes from the
-feature list of ediscope; the implementation is independent of it (see AGENTS.md).
+feature list of ediscope; the implementation is independent of it (see [AGENTS.md](../AGENTS.md)).
 
 1. **Small things**, as they come up:
    - The window buttons of macOS are above the middle of the top bar (52 pt). A bar of about 44 pt would
@@ -95,6 +95,6 @@ Others:
 
 ## References
 
-Repositories in `ref/` and the ETSI standards: see [docs/refs.md](docs/refs.md).
+Repositories in `ref/` and the ETSI standards: see [refs.md](refs.md).
 
 Not moved, and deleted: `gui-iced` (the same with iced) and the source of egui-shadcn (tried and dropped).

@@ -2,9 +2,9 @@
 
 EDInburgh App: desktop application (egui / eframe) for introspecting and playing DAB+ ensembles from EDI.
 
-Read [IMPLEMENTATION.md](IMPLEMENTATION.md) first: state, plan and what to know before continuing.
-[DESIGN.md](DESIGN.md) has the structure and the reasons for decisions, [README.md](README.md) the usage.
-Keep all three up to date with the code.
+Read [docs/implementation.md](docs/implementation.md) first: state, plan and what to know before continuing.
+[docs/design.md](docs/design.md) has the structure and the reasons for decisions, [docs/usage.md](docs/usage.md)
+the usage, [docs/release.md](docs/release.md) versions and packages. Keep them up to date with the code.
 
 ## Structure
 - `core/` (`edinburgh-app-core`): backend, state, audio, analysis. No UI toolkit.
