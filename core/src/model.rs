@@ -415,7 +415,8 @@ impl State {
             DabEvent::AacpFramesExtracted(_)
             | DabEvent::MotImageReceived(_)
             | DabEvent::SpiServiceLogoReceived(_)
-            | DabEvent::MotHeaderReceived(_) => {}
+            | DabEvent::MotHeaderReceived(_)
+            | DabEvent::FicStatsUpdated(_) => {}
         }
     }
 
