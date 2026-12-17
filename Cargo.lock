@@ -889,7 +889,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 [[package]]
 name = "dablib"
 version = "0.0.1"
-source = "git+https://github.com/Opendigitalradio/edinburgh?branch=next#078bab5cda92756e0e6c02b278447a2580c56d40"
+source = "git+https://github.com/Opendigitalradio/edinburgh?branch=next#094608f4cd33e7eabc29fffe9fc709b4a53bfc59"
 dependencies = [
  "base64",
  "derive_more",
