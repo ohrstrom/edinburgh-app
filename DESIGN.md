@@ -108,10 +108,11 @@ cache: unreadable files are ignored. Logos from the cache are shown until one is
 its own for the levels only: peak and RMS for every 40 ms, kept in memory, and again for every second
 for long periods. The clock is the number of EDI frames (24 ms), not the time of arrival, so all
 services are aligned whatever the network does. Packets dropped because of CRC errors count as well,
-and after a reconnect it is set forward to the wall clock: both leave a gap. The time displayed is that of arrival, not of the ensemble. DL are placed
-at the time they were received completely. Each process has its own directory with a lock file:
-directories of crashed processes are removed at the next recording. Recording 17 services takes about
-8 % of a core (Apple Silicon, optimized build).
+and after a reconnect it is set forward to the wall clock: both leave a gap. The time displayed is that of
+arrival, not of the ensemble. DL and slides are placed at the time they were received completely. The images
+are read from the cache when they are shown, and only kept in memory if there is no cache. Each process has
+its own directory with a lock file: directories of crashed processes are removed at the next recording.
+Recording 17 services takes about 8 % of a core (Apple Silicon, optimized build).
 
 **Level meters.** `core/src/meter.rs` has the values and the scale, `bar` in `src/ui/meter.rs` paints one channel
 into any place, horizontal or vertical: the player and the tiles use both. Values follow the

@@ -6,8 +6,10 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use dablib::dab::pad::dl::DlObject;
+
 use crate::cache;
-use crate::model::{Pixels, decode_image};
+use crate::model::{Pixels, Sls, decode_image};
 
 const MAX_TEXTS: usize = 200;
 const MAX_SLIDES: usize = 50;
@@ -46,6 +48,35 @@ pub struct Slide {
     /// As received. Not set for slides of an earlier run, they are read from the cache.
     #[serde(skip)]
     pub data: Option<Arc<Vec<u8>>>,
+}
+
+impl Text {
+    /// As received now.
+    pub(crate) fn new(dl: &DlObject) -> Self {
+        let tags = dl.get_dl_plus();
+        let tags = tags.into_iter().map(|t| (t.kind.to_string(), t.value));
+        Self {
+            seen: Seen::once(chrono::Utc::now().timestamp()),
+            text: dl.decode_label(),
+            tags: tags.collect(),
+        }
+    }
+}
+
+impl Slide {
+    /// As received now. Without `data` it is read from the cache.
+    pub(crate) fn new(sls: &Sls, data: Option<Arc<Vec<u8>>>) -> Self {
+        let links = [&sls.click_through_url, &sls.alternative_location_url];
+        Self {
+            seen: Seen::once(chrono::Utc::now().timestamp()),
+            md5: sls.picture.md5.clone(),
+            mimetype: sls.picture.mimetype.clone(),
+            len: sls.picture.len,
+            dimensions: sls.picture.dimensions(),
+            links: links.into_iter().flatten().cloned().collect(),
+            data,
+        }
+    }
 }
 
 /// Newest entries first.

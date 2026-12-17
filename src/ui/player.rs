@@ -121,7 +121,9 @@ fn recorded(
         commands.push(Command::Play(*id));
     }
     let time = time_of_day(recording.origin + position);
-    let dl = track.and_then(|t| t.label_at(position)).unwrap_or_default();
+    let dl = track
+        .and_then(|t| t.label_at(position))
+        .map_or("", |l| l.text.as_str());
     if title(ui, label, &format!("{time}  {dl}"))
         .on_hover_text("Show the recording")
         .clicked()

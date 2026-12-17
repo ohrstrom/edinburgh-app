@@ -9,16 +9,19 @@ pub struct Category {
     bytes: fn(&PadStats) -> usize,
 }
 
+pub const DL_RGB: [u8; 3] = [0x8b, 0x6c, 0xe8];
+pub const MOT_RGB: [u8; 3] = [0x4f, 0xd6, 0xbb];
+
 /// In stacking order.
 pub const CATEGORIES: [Category; 5] = [
     Category {
         name: "DL",
-        rgb: [0x8b, 0x6c, 0xe8],
+        rgb: DL_RGB,
         bytes: |s| s.dl,
     },
     Category {
         name: "MOT",
-        rgb: [0x4f, 0xd6, 0xbb],
+        rgb: MOT_RGB,
         bytes: |s| s.mot,
     },
     Category {

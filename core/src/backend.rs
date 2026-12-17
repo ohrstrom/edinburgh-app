@@ -19,7 +19,7 @@ use tokio::time::{MissedTickBehavior, interval, sleep, timeout};
 use crate::audio::{Measured, Player};
 use crate::cache::Cache;
 use crate::framing::Framer;
-use crate::history::ServiceKey;
+use crate::history::{ServiceKey, Slide, Text};
 use crate::model::{ComponentId, Link, Logo, Replay, Sls, State, Stats};
 use crate::recorder::{Recorder, Recording, Settings};
 use crate::scan::{Received, ScanTarget, Scanner};
@@ -585,7 +585,7 @@ impl Worker {
                         {
                             let pad = state.pad.get(&audio.scid);
                             if let Some(dl) = pad.and_then(|p| p.dl.as_ref()) {
-                                recorder.label(id, dl.decode_label());
+                                recorder.label(id, Text::new(dl));
                             }
                         }
                     }
@@ -610,20 +610,27 @@ impl Worker {
                 if let Some((id, _)) = state.audio_service(dl.scid)
                     && let Some(recorder) = self.recorder.as_ref().filter(|r| r.records(id))
                 {
-                    recorder.label(id, dl.decode_label());
+                    recorder.label(id, Text::new(&dl));
                 }
                 state.apply(DabEvent::DlObjectReceived(dl));
             }
             // images are decoded without holding the lock
             DabEvent::MotImageReceived(image) => {
                 let scid = image.scid;
-                let data = image.data.clone();
+                let data = Arc::new(image.data.clone());
                 let sls = Sls::from(image);
                 if let Some(cache) = &mut self.cache {
                     cache.add_image(&sls.picture.md5, &data);
                 }
                 let mut state = lock(&self.state);
-                state.record_slide(scid, &sls, data);
+                if let Some((id, _)) = state.audio_service(scid)
+                    && let Some(recorder) = self.recorder.as_ref().filter(|r| r.records(id))
+                {
+                    // many in an hour: in memory only if there is no cache to read them from
+                    let data = self.cache.is_none().then(|| Arc::clone(&data));
+                    recorder.slide(id, Slide::new(&sls, data));
+                }
+                state.record_slide(scid, Slide::new(&sls, Some(data)));
                 state.set_sls(scid, sls);
             }
             DabEvent::SpiServiceLogoReceived(logo) => {

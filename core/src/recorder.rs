@@ -17,6 +17,7 @@ use dablib::dab::msc::{AacpResult, AudioFormat};
 use faad2::Decoder;
 use serde::{Deserialize, Serialize};
 
+use crate::history::{Slide, Text};
 use crate::model::ComponentId;
 
 const FRAME_MS: i64 = 24;
@@ -27,6 +28,7 @@ const BUCKETS: usize = (SUPERFRAME_MS / BUCKET_MS) as usize;
 /// Levels are also stored with a coarse resolution, for long periods.
 const COARSE: i64 = 25;
 const SEGMENT_MS: i64 = 60_000;
+/// Per service, also for the slides.
 const MAX_LABELS: usize = 5000;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -127,19 +129,22 @@ pub struct Track {
     pub label: String,
     fine: Levels,
     coarse: Levels,
-    /// Start time and text of the dynamic labels.
-    pub labels: VecDeque<(i64, String)>,
+    /// Dynamic labels, with the time at which each was received.
+    pub labels: VecDeque<(i64, Text)>,
+    /// Slides, also when the same one is received again.
+    pub slides: VecDeque<(i64, Slide)>,
     segments: VecDeque<Segment>,
 }
 
 impl Track {
-    fn new(id: ComponentId) -> Self {
+    pub fn new(id: ComponentId) -> Self {
         Self {
             id,
             label: String::new(),
             fine: Levels::default(),
             coarse: Levels::default(),
             labels: VecDeque::new(),
+            slides: VecDeque::new(),
             segments: VecDeque::new(),
         }
     }
@@ -162,7 +167,7 @@ impl Track {
     }
 
     /// The dynamic label shown at a time.
-    pub fn label_at(&self, time: i64) -> Option<&str> {
+    pub fn label_at(&self, time: i64) -> Option<&Text> {
         let next = self.labels.partition_point(|(start, _)| *start <= time);
         let (_, text) = self.labels.get(next.checked_sub(1)?)?;
         Some(text)
@@ -213,6 +218,9 @@ impl Track {
         // the one that started before is still shown
         while self.labels.get(1).is_some_and(|(start, _)| *start <= time) {
             self.labels.pop_front();
+        }
+        while self.slides.front().is_some_and(|(at, _)| *at < time) {
+            self.slides.pop_front();
         }
     }
 }
@@ -316,7 +324,12 @@ enum Job {
     Label {
         id: ComponentId,
         start: i64,
-        text: String,
+        text: Text,
+    },
+    Slide {
+        id: ComponentId,
+        start: i64,
+        slide: Slide,
     },
     Clear,
 }
@@ -436,11 +449,19 @@ impl Recorder {
         record && self.started.insert(id)
     }
 
-    pub fn label(&self, id: ComponentId, text: String) {
+    pub fn label(&self, id: ComponentId, text: Text) {
         self.send(Job::Label {
             id,
             start: self.clock,
             text,
+        });
+    }
+
+    pub fn slide(&self, id: ComponentId, slide: Slide) {
+        self.send(Job::Slide {
+            id,
+            start: self.clock,
+            slide,
         });
     }
 }
@@ -509,6 +530,7 @@ fn run(parent: &Path, recording: &Mutex<Recording>, jobs: &Receiver<Job>) {
     for job in jobs {
         match job {
             Job::Label { id, start, text } => writer.label(id, start, text),
+            Job::Slide { id, start, slide } => writer.slide(id, start, slide),
             Job::Clear => {
                 writer.sources.clear();
                 let mut recording = lock(recording);
@@ -545,6 +567,13 @@ fn run(parent: &Path, recording: &Mutex<Recording>, jobs: &Receiver<Job>) {
     lock(recording).tracks.clear();
 }
 
+fn push<T>(entries: &mut VecDeque<(i64, T)>, start: i64, entry: T) {
+    entries.push_back((start, entry));
+    if entries.len() > MAX_LABELS {
+        entries.pop_front();
+    }
+}
+
 struct Writer<'a> {
     recording: &'a Mutex<Recording>,
     parent: &'a Path,
@@ -554,16 +583,22 @@ struct Writer<'a> {
 }
 
 impl Writer<'_> {
-    fn label(&self, id: ComponentId, start: i64, text: String) {
+    fn label(&self, id: ComponentId, start: i64, text: Text) {
         let mut recording = lock(self.recording);
         let Some(track) = recording.tracks.iter_mut().find(|t| t.id == id) else {
             return;
         };
-        if track.labels.back().is_none_or(|(_, last)| *last != text) {
-            track.labels.push_back((start, text));
-            if track.labels.len() > MAX_LABELS {
-                track.labels.pop_front();
-            }
+        match track.labels.back_mut() {
+            // the DL+ tags can come later
+            Some((_, last)) if last.text == text.text => last.tags = text.tags,
+            _ => push(&mut track.labels, start, text),
+        }
+    }
+
+    fn slide(&self, id: ComponentId, start: i64, slide: Slide) {
+        let mut recording = lock(self.recording);
+        if let Some(track) = recording.tracks.iter_mut().find(|t| t.id == id) {
+            push(&mut track.slides, start, slide);
         }
     }
 
@@ -786,11 +821,33 @@ mod tests {
             let audio = AacpResult::new(5, Some(format.clone()), frames);
             recorder.audio(ID, "Service", audio);
         }
-        recorder.label(ID, "Text".into());
+        let seen = crate::history::Seen::once(0);
+        let text = |tags: &[(String, String)]| Text {
+            seen: seen.clone(),
+            text: "Text".into(),
+            tags: tags.to_vec(),
+        };
+        let tags = [("ITEM.TITLE".to_owned(), "Text".to_owned())];
+        recorder.label(ID, text(&[]));
+        recorder.label(ID, text(&tags));
+        for _ in 0..2 {
+            recorder.slide(
+                ID,
+                Slide {
+                    seen: seen.clone(),
+                    md5: "1".into(),
+                    mimetype: "image/png".into(),
+                    len: 1,
+                    dimensions: None,
+                    links: Vec::new(),
+                    data: None,
+                },
+            );
+        }
         let deadline = Instant::now() + Duration::from_secs(20);
         while lock(&recording)
             .track(ID)
-            .is_none_or(|t| t.labels.is_empty())
+            .is_none_or(|t| t.slides.len() < 2)
         {
             assert!(Instant::now() < deadline);
             thread::sleep(Duration::from_millis(5));
@@ -800,6 +857,9 @@ mod tests {
             let recording = lock(&recording);
             let (start, end) = recording.track(ID).unwrap().range();
             assert_eq!((start, end), (180_000, 300_000));
+            let track = recording.track(ID).unwrap();
+            assert_eq!(track.labels, [(300_000, text(&tags))]);
+            assert_eq!(track.label_at(299_999), None);
             let stored = recording.find(ID, 240_010).unwrap();
             assert_eq!(stored.start, 240_120);
             let audio = stored.read().unwrap();

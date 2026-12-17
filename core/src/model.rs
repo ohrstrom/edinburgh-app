@@ -14,7 +14,7 @@ use dablib::dab::spi::model::MultimediaKind;
 use dablib::dab::{Ensemble, ProgrammeType, ServiceComponent, Subchannel, Transport};
 
 use crate::analysis::Analysis;
-use crate::history::{History, Seen, ServiceKey, Slide, Text};
+use crate::history::{History, ServiceKey, Slide, Text};
 use crate::scan::Scan;
 use crate::spi::Spi;
 use crate::timing::Margins;
@@ -449,38 +449,19 @@ impl State {
     }
 
     fn record_text(&mut self, dl: &DlObject) {
-        let text = dl.decode_label();
-        let Some(key) = self.history_key_of(dl.scid) else {
-            return;
-        };
-        if text.trim().is_empty() {
+        let text = Text::new(dl);
+        if text.text.trim().is_empty() {
             return;
         }
-        let tags = dl.get_dl_plus();
-        let tags = tags.into_iter().map(|t| (t.kind.to_string(), t.value));
-        let text = Text {
-            seen: Seen::once(chrono::Utc::now().timestamp()),
-            text,
-            tags: tags.collect(),
-        };
-        self.history.add_text(key, text);
+        if let Some(key) = self.history_key_of(dl.scid) {
+            self.history.add_text(key, text);
+        }
     }
 
-    pub(crate) fn record_slide(&mut self, scid: u8, sls: &Sls, data: Vec<u8>) {
-        let Some(key) = self.history_key_of(scid) else {
-            return;
-        };
-        let links = [&sls.click_through_url, &sls.alternative_location_url];
-        let slide = Slide {
-            seen: Seen::once(chrono::Utc::now().timestamp()),
-            md5: sls.picture.md5.clone(),
-            mimetype: sls.picture.mimetype.clone(),
-            len: sls.picture.len,
-            dimensions: sls.picture.dimensions(),
-            links: links.into_iter().flatten().cloned().collect(),
-            data: Some(Arc::new(data)),
-        };
-        self.history.add_slide(key, slide);
+    pub(crate) fn record_slide(&mut self, scid: u8, slide: Slide) {
+        if let Some(key) = self.history_key_of(scid) {
+            self.history.add_slide(key, slide);
+        }
     }
 
     fn set_ensemble(&mut self, ensemble: Ensemble) {
@@ -665,16 +646,17 @@ mod tests {
     #[test]
     fn keeps_the_history_of_slides_after_a_disconnect() {
         let mut state = playing(0x4001, 0x4f01, 5);
-        let sls = || Sls {
+        let sls = Sls {
             picture: Picture::new("md5".into(), "image/png".into(), b"data"),
             click_through_url: None,
             alternative_location_url: None,
         };
+        let slide = || Slide::new(&sls, None);
         for _ in 0..2 {
-            state.record_slide(5, &sls(), b"data".to_vec());
+            state.record_slide(5, slide());
         }
         // not part of the ensemble
-        state.record_slide(6, &sls(), b"data".to_vec());
+        state.record_slide(6, slide());
         let key = state.history_key(0x4f01);
         state.clear_ensemble();
         let slides = &state.history.service(key).unwrap().slides;

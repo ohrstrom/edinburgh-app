@@ -149,7 +149,8 @@ fn thumbnail(ui: &mut Ui, history: &History, view: &mut View, slide: &Slide) {
     );
 }
 
-fn enlarged(ui: &mut Ui, history: &History, view: &mut View) {
+/// The slide chosen, in front of everything.
+pub fn enlarged(ui: &mut Ui, history: &History, view: &mut View) {
     let Some(slide) = &view.slide else {
         return;
     };

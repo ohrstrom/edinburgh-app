@@ -23,7 +23,7 @@ dablib = { path = "../../odr/edinburgh/dablib" }
 | Ensemble | CU bar with gaps and conflicts, tiles, table with PTY |
 | Audio | meter with peak hold, EBU R128, true peak, correlation, spectrum, spectrogram |
 | Signalling | announcements: running ones, support by service |
-| Recorder | all services for an hour, waveforms, silences, playback |
+| Recorder | all services for an hour, waveforms, labels and slides, silences, playback |
 | Directory | scan of hosts and port ranges on request, tiles and table of every ensemble found |
 | SPI | services with logos and bearers, schedule, objects with checks, image / text / hex |
 | Log | messages of the app and of `dablib`, by level |

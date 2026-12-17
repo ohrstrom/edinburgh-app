@@ -83,6 +83,9 @@ until started with "Record". The checkbox of a service excludes it.
 
 - One lane per service on a common time axis: dynamic labels, peak (dim) and RMS (bright). Silences
   are marked, level and duration are adjustable, and listed under "Silences".
+- The squares above a lane show when a dynamic label (purple) or a slide (turquoise, dim if it is the same
+  one again) was received completely. Move the mouse over one to see the slide, or the text with its DL+
+  tags. Click a slide to enlarge it, or a label to play from there. When zoomed out, not all are shown.
 - Click into a lane to play from there. Click the name of another service to hear it at the same
   moment. The player then has buttons to skip 10 s and to return to the live audio.
 - Pinch or Ctrl / Cmd + wheel zooms, dragging or scrolling sideways moves. "Follow" returns to the
