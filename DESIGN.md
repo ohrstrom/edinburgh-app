@@ -119,6 +119,9 @@ about 600 ms, colors change at -9 and -3 dBFS. The peak is the sample peak, the 
 tab. Peaks are held for 2 s. The scale has more room at the top than the one of IEC 60268-18. The tiles have
 one bar with the louder channel, from levels of 120 ms.
 
+**Ensemble in the directory.** The connected ensemble is shown in its entry with the same panel as in the
+Ensemble tab. The others only have what the scan found, as there is one connection at a time.
+
 **Levels of all services** on the tiles come from the same thread. It decodes everything only while
 the tiles are shown, without writing files (`Command::Monitor`).
 

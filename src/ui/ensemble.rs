@@ -27,35 +27,40 @@ const BAR_HEIGHT: f32 = 44.0;
 const TILE: egui::Vec2 = vec2(270.0, 96.0);
 const SPACING: f32 = 8.0;
 
+/// `embedded`: inside of a card that scrolls itself.
 pub fn show(
     ui: &mut Ui,
     state: &State,
     recording: &Recording,
     view: &mut View,
     commands: &mut Vec<Command>,
+    embedded: bool,
 ) {
     let Some(ensemble) = &state.ensemble else {
         ui.centered_and_justified(|ui| ui.weak("Connect to see the services of an ensemble."));
         return;
     };
     let components = state.components();
-    card(ui, "Capacity (CU)", |ui| {
-        capacity(
-            ui,
-            state,
-            &ensemble.subchannels,
-            &components,
-            view,
-            commands,
-        );
-    });
+    let subchannels = &ensemble.subchannels;
+    let mut bar = |ui: &mut Ui| capacity(ui, state, subchannels, &components, view, commands);
+    if embedded {
+        bar(ui);
+    } else {
+        card(ui, "Capacity (CU)", bar);
+    }
     ui.add_space(8.0);
     let options = [(Services::Tiles, "Tiles"), (Services::Table, "Table")];
     segmented(ui, &mut view.services, &options);
     ui.add_space(4.0);
     match view.services {
-        Services::Tiles => tiles(ui, state, recording, &components, view, commands),
-        Services::Table => table::show(ui, state, view, commands),
+        Services::Tiles => {
+            ScrollArea::new([false, !embedded])
+                .auto_shrink([false, embedded])
+                .show(ui, |ui| {
+                    tiles(ui, state, recording, &components, view, commands);
+                });
+        }
+        Services::Table => table::show(ui, state, view, commands, !embedded),
     }
 }
 
@@ -274,28 +279,26 @@ fn tiles(
     let available = ui.available_width();
     let columns = (((available + SPACING) / (TILE.x + SPACING)) as usize).max(1);
     let width = (available - SPACING * (columns - 1) as f32) / columns as f32;
-    ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-        ui.spacing_mut().item_spacing = vec2(SPACING, SPACING);
-        for row in audio.chunks(columns) {
-            ui.horizontal(|ui| {
-                for component in row {
-                    let (rect, response) =
-                        ui.allocate_exact_size(vec2(width, TILE.y), Sense::click());
-                    if ui.is_rect_visible(rect) {
-                        let level = recording.latest_level(component.id);
-                        view.meters.entry(component.id).or_default().follow(level);
-                        tile(ui, state, component, rect, &response, view);
-                    }
-                    if response.clicked() {
-                        view.selected = Some(component.id);
-                    }
-                    if response.double_clicked() {
-                        commands.push(Command::Play(component.id));
-                    }
+    ui.spacing_mut().item_spacing = vec2(SPACING, SPACING);
+    for row in audio.chunks(columns) {
+        ui.horizontal(|ui| {
+            for component in row {
+                let (rect, response) = ui.allocate_exact_size(vec2(width, TILE.y), Sense::click());
+                if ui.is_rect_visible(rect) {
+                    view.tiles_shown = true;
+                    let level = recording.latest_level(component.id);
+                    view.meters.entry(component.id).or_default().follow(level);
+                    tile(ui, state, component, rect, &response, view);
                 }
-            });
-        }
-    });
+                if response.clicked() {
+                    view.selected = Some(component.id);
+                }
+                if response.double_clicked() {
+                    commands.push(Command::Play(component.id));
+                }
+            }
+        });
+    }
 }
 
 fn tile(

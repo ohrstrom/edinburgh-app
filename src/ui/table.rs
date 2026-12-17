@@ -15,13 +15,20 @@ const COLUMNS: [&str; 14] = [
     "PAD", "DL", "SLS",
 ];
 
-pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Command>) {
+pub fn show(
+    ui: &mut Ui,
+    state: &State,
+    view: &mut View,
+    commands: &mut Vec<Command>,
+    scroll: bool,
+) {
     let mut components = state.components();
     components.sort_by_key(|c| c.id.scid);
 
     ScrollArea::horizontal().show(ui, |ui| {
         TableBuilder::new(ui)
             .striped(true)
+            .vscroll(scroll)
             .sense(Sense::click())
             .cell_layout(Layout::left_to_right(Align::Center))
             .columns(Column::auto(), COLUMNS.len() - 1)

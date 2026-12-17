@@ -160,9 +160,9 @@ fn show(
     match view.page {
         Page::Receiver => receiver(ui, margin, state, recording, view, commands),
         Page::Directory => {
-            CentralPanel::default()
-                .frame(margin)
-                .show(ui, |ui| directory::show(ui, state, view, commands));
+            CentralPanel::default().frame(margin).show(ui, |ui| {
+                directory::show(ui, state, recording, view, commands)
+            });
         }
         Page::Recorder => {
             CentralPanel::default().frame(margin).show(ui, |ui| {
@@ -175,9 +175,7 @@ fn show(
                 .show(ui, |ui| log::show(ui, &mut view.log));
         }
     }
-    let monitored = view.page == Page::Receiver
-        && view.tab == Tab::Ensemble
-        && view.services == ensemble::Services::Tiles;
+    let monitored = std::mem::take(&mut view.tiles_shown);
     if view.monitored != monitored {
         view.monitored = monitored;
         commands.push(Command::Monitor(monitored));
@@ -214,7 +212,7 @@ fn receiver(
         match view.tab {
             Tab::Service => detail::show(ui, state, view, commands),
             Tab::Audio => audio::show(ui, state, view, commands),
-            Tab::Ensemble => ensemble::show(ui, state, recording, view, commands),
+            Tab::Ensemble => ensemble::show(ui, state, recording, view, commands, false),
             Tab::Spi => spi::show(ui, state, view),
         }
     });
@@ -391,6 +389,42 @@ mod tests {
         press(Key::A, egui::Modifiers::NONE);
         assert!(!press(Key::Escape, egui::Modifiers::NONE));
         assert!(press(Key::Escape, egui::Modifiers::NONE));
+    }
+
+    #[test]
+    fn directory_has_the_connected_ensemble() {
+        use edinburgh_app_core::scan::{Endpoint, Found};
+        let found = |port| Found {
+            endpoint: Endpoint {
+                host: "host".into(),
+                port,
+            },
+            eid: 0x4001,
+            label: "Mux".into(),
+            cus: 864,
+            services: Vec::new(),
+            reachable: true,
+        };
+        let mut state = State::default();
+        state.scan.found = vec![found(8101), found(8102)];
+        let mut view = View {
+            page: Page::Directory,
+            ..Default::default()
+        };
+        let monitors = |commands: Vec<Command>| {
+            let mut commands = commands.into_iter();
+            commands.find_map(|c| match c {
+                Command::Monitor(monitor) => Some(monitor),
+                _ => None,
+            })
+        };
+        assert_eq!(monitors(run(&mut state, &mut view, None)), None);
+        state.link = edinburgh_app_core::model::Link::Connected;
+        state.addr = "host:8102".into();
+        state.apply(DabEvent::EnsembleUpdated(ensemble(0x4001, &[(0x4f01, 5)])));
+        assert_eq!(monitors(run(&mut state, &mut view, None)), Some(true));
+        view.services = ensemble::Services::Table;
+        assert_eq!(monitors(run(&mut state, &mut view, None)), Some(false));
     }
 
     #[derive(Default)]

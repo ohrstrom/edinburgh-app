@@ -4,10 +4,14 @@ use egui::{Align, CollapsingHeader, Key, Layout, ScrollArea, TextEdit, Ui, vec2}
 
 use edinburgh_app_core::backend::Command;
 use edinburgh_app_core::model::{Link, State};
+use edinburgh_app_core::recorder::Recording;
 use edinburgh_app_core::scan::{Found, FoundService, Scan, ScanTarget};
 
 use super::widgets::{badge, card, error, primary_button, progress, strong};
-use super::{Tab, View, connections};
+use super::{Tab, View, connections, ensemble};
+
+/// Connections and targets are next to each other from this width on.
+const TWO_COLUMNS: f32 = 1100.0;
 
 #[derive(Default)]
 pub struct Directory {
@@ -26,11 +30,24 @@ impl Directory {
     }
 }
 
-pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Command>) {
+pub fn show(
+    ui: &mut Ui,
+    state: &State,
+    recording: &Recording,
+    view: &mut View,
+    commands: &mut Vec<Command>,
+) {
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-        connections::show(ui, state, view, commands);
-        card(ui, "Scan targets", |ui| {
-            targets(ui, &state.scan, &mut view.directory, commands);
+        let columns = if ui.available_width() < TWO_COLUMNS {
+            1
+        } else {
+            2
+        };
+        ui.columns(columns, |columns| {
+            connections::show(&mut columns[0], state, view, commands);
+            card(&mut columns[columns.len() - 1], "Scan targets", |ui| {
+                targets(ui, &state.scan, &mut view.directory, commands);
+            });
         });
         if state.scan.found.is_empty() {
             ui.add_space(16.0);
@@ -58,7 +75,7 @@ pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comm
                 shown = true;
                 let open = !filter.is_empty();
                 card(ui, "", |ui| {
-                    ensemble(ui, state, view, commands, found, &services, open);
+                    entry(ui, state, recording, view, commands, found, &services, open);
                 });
             }
         }
@@ -70,7 +87,7 @@ pub fn show(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comm
 }
 
 fn targets(ui: &mut Ui, scan: &Scan, directory: &mut Directory, commands: &mut Vec<Command>) {
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         let input = TextEdit::singleline(&mut directory.input)
             .hint_text("host:port or host:first-last")
             .margin(vec2(8.0, 5.0))
@@ -143,9 +160,12 @@ fn matching<'a>(found: &'a Found, filter: &str) -> Option<Vec<&'a FoundService>>
     (!services.is_empty()).then_some(services)
 }
 
-fn ensemble(
+/// The connected ensemble with everything, of the others what the scan found.
+#[allow(clippy::too_many_arguments)]
+fn entry(
     ui: &mut Ui,
     state: &State,
+    recording: &Recording,
     view: &mut View,
     commands: &mut Vec<Command>,
     found: &Found,
@@ -154,14 +174,6 @@ fn ensemble(
 ) {
     let addr = found.endpoint.to_string();
     let connected = state.link != Link::Disconnected && state.addr == addr;
-    let mut tune = |sid| {
-        view.addr.clone_from(&addr);
-        view.open(Tab::Service);
-        commands.push(Command::Tune {
-            addr: addr.clone(),
-            sid,
-        });
-    };
 
     ui.horizontal(|ui| {
         ui.label(strong(&found.label));
@@ -176,10 +188,20 @@ fn ensemble(
             if connected {
                 ui.weak("connected");
             } else if ui.button("Connect").clicked() {
-                tune(None);
+                // stays here, the ensemble is shown as soon as it is received
+                view.addr.clone_from(&addr);
+                commands.push(Command::Tune {
+                    addr: addr.clone(),
+                    sid: None,
+                });
             }
         });
     });
+    // with only some of the services matching the filter, the list shows which
+    if connected && state.ensemble.is_some() && services.len() == found.services.len() {
+        ensemble::show(ui, state, recording, view, commands, true);
+        return;
+    }
     CollapsingHeader::new(format!("{} services", services.len()))
         .id_salt(&addr)
         .open(open.then_some(true))
@@ -191,7 +213,12 @@ fn ensemble(
                         .on_hover_text(format!("SId 0x{:04X}", service.sid))
                         .clicked()
                     {
-                        tune(Some(service.sid));
+                        view.addr.clone_from(&addr);
+                        view.open(Tab::Service);
+                        commands.push(Command::Tune {
+                            addr: addr.clone(),
+                            sid: Some(service.sid),
+                        });
                     }
                 }
             });

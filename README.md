@@ -67,8 +67,8 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
   not only the one playing. Click a slide to enlarge it.
 - Log: the latest messages by level, also those of the decoders. "Copy" copies the list shown.
 - Directory: add scan targets as `host:port` or `host:first-last` and scan them on request.
-  Connect to an ensemble found, or click one of its services to connect and play it. Targets and
-  results are stored with the settings.
+  Connect to an ensemble found, or click one of its services to connect and play it. The connected
+  ensemble is shown right there, as in the Ensemble tab. Targets and results are stored with the settings.
 
 ### Recorder
 

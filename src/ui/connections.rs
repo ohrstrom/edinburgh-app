@@ -199,16 +199,6 @@ fn row(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Command>,
         if icon_button(ui, star, hint, size, None).clicked() {
             connection.starred = !connection.starred;
         }
-        ui.label(strong(connection.title()));
-        if connection.title() != connection.addr {
-            ui.weak(&connection.addr);
-        }
-        if let Some(eid) = connection.eid {
-            badge(ui, format!("EId 0x{eid:04X}"));
-        }
-        if let Some((_, label)) = &connection.start {
-            badge(ui, format!("starts with {label}"));
-        }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.menu_button("Edit", |ui| {
                 let name = TextEdit::singleline(&mut connection.name)
@@ -244,6 +234,19 @@ fn row(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Command>,
                 }
                 ui.weak(clock(connection.used));
             }
+            // the address is cut off if there is not enough room
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                ui.label(strong(connection.title()));
+                if let Some(eid) = connection.eid {
+                    badge(ui, format!("EId 0x{eid:04X}"));
+                }
+                if let Some((_, label)) = &connection.start {
+                    badge(ui, format!("starts with {label}"));
+                }
+                if connection.title() != connection.addr {
+                    ui.add(Label::new(RichText::new(&connection.addr).weak()).truncate());
+                }
+            });
         });
     });
     if let Some(addr) = chosen {

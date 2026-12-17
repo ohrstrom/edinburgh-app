@@ -70,6 +70,8 @@ pub struct View {
     /// Levels on the tiles.
     pub meters: HashMap<ComponentId, Meter>,
     pub list: services::ServiceList,
+    /// Tiles were painted in this frame, they need the levels of all services.
+    pub tiles_shown: bool,
     /// The levels of all services are measured for this view.
     pub monitored: bool,
     /// The service tab shows the history instead of the latest content.
