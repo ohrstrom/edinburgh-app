@@ -27,6 +27,7 @@ EDI/TCP -> Framer -> DabSource -> event bus -> State  <-------- panels read it e
 - `analysis.rs`: loudness and spectrum of the audio played.
 - `audio.rs`: AAC decoding (faad2) and playback (rodio).
 - `meter.rs`, `pad.rs`, `format.rs`: level meter, PAD usage and texts for display.
+- `timing.rs`: margin of the EDI frames.
 - `testing.rs`: synthetic EDI for tests (feature `testing`).
 
 `src/` is the egui interface:
@@ -143,6 +144,16 @@ features are a reference, not its code: both implementations are to be compared 
 
 **Receive rate.** `DabStats::rx_rate` in `dablib` is always 0, so the GUI calculates it.
 
+**Margin.** Time from the arrival of a frame to its transmission (ATST). Shown is the lowest one of the last
+5 s, as the latest late frame counts, not the average. The first 5 s of a connection are left out because
+of the burst of older frames. It depends on the clock of the computer, which is easily some 10 ms off, so a
+negative margin is not marked as an error.
+
+**Numbers that change** have digits of equal width and fixed places in the status line, so that nothing
+moves. egui has no OpenType features, therefore the tabular digits (`tnum`) of Figtree are a font of their
+own, made by `devsupport/fonts/tabular.py` and used before Figtree in regular weight. Names and titles keep
+the normal digits.
+
 **Programme type.** Names are those of TS 101 756 table 12. The table for North America is not supported.
 Data services have none, as the code applies to the audio components only (EN 300 401, 8.1.5).
 
@@ -160,7 +171,7 @@ Data services have none, as the code applies to the audio components only (EN 30
 | SPI object content | dump | yes | yes |
 | SPI objects not received yet | | | yes |
 | Logo cache | | yes | yes |
-| Programme type, EDI and FIB errors | | | yes |
+| Programme type, EDI and FIB errors, EDI margin | | | yes |
 | DL and SLS history | | | yes |
 | Loudness, spectrum | | | yes |
 | Recorder, multitrack view | | | yes |

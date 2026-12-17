@@ -17,6 +17,7 @@ use crate::analysis::Analysis;
 use crate::history::{History, Seen, ServiceKey, Slide, Text};
 use crate::scan::Scan;
 use crate::spi::Spi;
+use crate::timing::Margins;
 
 /// PAD statistics arrive about once per second: a bit more than two minutes.
 const PAD_HISTORY: usize = 130;
@@ -199,6 +200,7 @@ pub struct Stats {
     /// FIBs received, and those discarded because of a CRC error
     pub fibs: u64,
     pub fib_errors: u64,
+    pub margins: Margins,
 }
 
 /// A service component with everything needed to list it.

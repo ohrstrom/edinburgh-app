@@ -17,7 +17,7 @@ dablib = { path = "../../odr/edinburgh/dablib" }
 
 | Part | State |
 | --- | --- |
-| Connection | EDI/TCP, saved and starred connections, reconnect, connect on start, EDI and FIB errors |
+| Connection | EDI/TCP, saved and starred connections, reconnect, connect on start, EDI and FIB errors, margin |
 | Top bar | pages Receiver, Directory, Recorder, Log; search (Cmd / Ctrl + K); title bar on macOS |
 | Service | DL, DL+, SLS, PAD usage, history of labels (by day) and slides |
 | Ensemble | CU bar with gaps and conflicts, tiles, table with PTY |
@@ -43,11 +43,8 @@ feature list of ediscope; the implementation is independent of it (see AGENTS.md
      look centred. Proposed, not decided: `HEIGHT` in `src/ui/header.rs`.
    - Name of the settings and cache directories. It still is `edinburgh-gui` (`NAME` in `src/main.rs`,
      `core/src/backend.rs`), so that connections and history are kept. Renaming needs a migration.
-2. **Decoder additions** in EDInburgh, as small as possible. FIB errors and PTY are done. Next:
-   - Margin of the EDI frames. `dablib` decodes the timestamp (`DabStats::timestamp`), the app does not show
-     it yet. Streams with UTCO and Seconds of 0 only have a relative one (TS 102 693, 5.1.3), so no margin. A
-     source may start with a burst of older frames, not to be counted: about 3.5 s on `edi-proxy-ch-1`.
-   - PAD conformance.
+2. **Decoder additions** in EDInburgh, as small as possible. FIB errors, PTY and timestamps are done. Next:
+   PAD conformance.
 3. **Signalling tab**: announcements, service following, repetition rates of the FIGs, MNSC.
 4. **Input**: EDI over UDP, PFT with FEC.
 5. **Recorder**: export of a selection, level statistics per service.

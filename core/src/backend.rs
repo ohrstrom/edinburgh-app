@@ -596,6 +596,15 @@ impl Worker {
                     self.measured(result);
                 }
             }
+            DabEvent::DabStatsUpdated(stats) => {
+                let mut state = lock(&self.state);
+                let now = chrono::Utc::now().timestamp_micros();
+                state
+                    .stats
+                    .margins
+                    .add(stats.timestamp, Instant::now(), now);
+                state.apply(DabEvent::DabStatsUpdated(stats));
+            }
             DabEvent::DlObjectReceived(dl) => {
                 let mut state = lock(&self.state);
                 if let Some((id, _)) = state.audio_service(dl.scid)

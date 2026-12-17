@@ -43,8 +43,11 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
   can be named, starred and set to start with a service. There are options to reconnect automatically after a loss of the
   connection (also if no data is received for 5 s), and to connect on start.
 - Receiver: the services, and tabs for the selected service (DL, DL+, SLS, PAD usage), ensemble, audio
-  and SPI. The line at the bottom has the ensemble, the number of EDI packets and
-  of FIBs with CRC errors (red if there are any) and the receive rate.
+  and SPI. The line at the bottom has the ensemble, the margin, the number of
+  EDI packets and of FIBs with CRC errors (red if there are any) and the receive rate. The margin is how
+  early the frames arrive before their time of transmission: the lowest of the last 5 s, negative if late,
+  and only as accurate as the clock of the computer. Many streams only have relative timestamps, then it is
+  not known.
 - Ensemble: the capacity bar shows which of the 864 CUs each sub-channel uses. CUs assigned twice or
   beyond the end are red, sub-channels without a service amber. Click a block to select its service,
   double click to play it. Below are all services as tiles, with slide, DL, PAD rate and level, or as
@@ -96,7 +99,7 @@ of both: it always has the debug messages of the GUI and of `dablib`.
 ## Third party
 
 The font [Figtree](https://github.com/erikdkennedy/figtree) is included under the SIL Open Font
-License, see [OFL-Figtree.txt](assets/fonts/OFL-Figtree.txt).
+License, also its digits of equal width as a font of their own, see [OFL-Figtree.txt](assets/fonts/OFL-Figtree.txt).
 
 ## Checks
 

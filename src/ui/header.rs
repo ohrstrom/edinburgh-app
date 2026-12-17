@@ -1,14 +1,15 @@
 //! Top bar with navigation, search and connection, and the status line at the bottom.
 
 use egui::{
-    Align, Button, FontId, Frame, Key, Layout, Popup, PopupCloseBehavior, Rect, RichText, Sense,
-    TextEdit, ThemePreference, Ui, ViewportCommand, vec2,
+    Align, Button, Color32, FontId, Frame, Key, Label, Layout, Popup, PopupCloseBehavior, Rect,
+    Response, RichText, Sense, TextEdit, ThemePreference, Ui, ViewportCommand, vec2,
 };
 
 use edinburgh_app_core::backend::Command;
-use edinburgh_app_core::format::{is_address, size};
-use edinburgh_app_core::model::{Link, State};
+use edinburgh_app_core::format::{is_address, size_fixed};
+use edinburgh_app_core::model::{Link, State, Stats};
 use edinburgh_app_core::recorder::Recording;
+use edinburgh_app_core::timing::Timing;
 
 use super::icons::{self, Icon};
 use super::widgets::{caption, icon_button, primary_button, segmented, small, strong};
@@ -198,48 +199,107 @@ fn address(ui: &mut Ui, state: &State, view: &mut View, commands: &mut Vec<Comma
 /// Facts about the ensemble and the connection.
 pub fn status(ui: &mut Ui, state: &State) {
     ui.add_space(3.0);
-    ui.horizontal(|ui| {
-        let mut facts = Vec::new();
-        if let Some(ensemble) = &state.ensemble {
-            facts.extend(ensemble.label.as_ref().map(|l| l.trim().to_owned()));
-            facts.extend(ensemble.eid.map(|eid| format!("EId 0x{eid:04X}")));
-            facts.extend(ensemble.ecc.map(|ecc| format!("ECC {ecc:02X}")));
-            facts.push(format!("{} services", ensemble.services.len()));
+    let size = vec2(ui.available_width(), ui.spacing().interact_size.y);
+    // the right side first: the left one gets what remains
+    ui.allocate_ui_with_layout(size, Layout::right_to_left(Align::Center), |ui| {
+        if state.link == Link::Connected {
+            reception(ui, &state.stats);
         }
-        if let Some(spi) = &state.spi.status {
-            facts.push(format!("SPI {}/{}", spi.received, spi.objects));
-        }
-        if facts.is_empty() {
-            facts.push("no ensemble".into());
-        }
-        small(ui, &facts.join("  ·  "));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if state.link == Link::Connected {
-                let stats = &state.stats;
-                let text = format!(
-                    "{:.0} kbit/s  ·  {} frames  ·  {}",
-                    stats.kbps,
-                    stats.frames,
-                    size(stats.bytes)
-                );
-                small(ui, &text);
-                small(ui, "·");
-                let details = format!(
-                    "{} of {} FIBs discarded because of a CRC error",
-                    stats.fib_errors, stats.fibs
-                );
-                errors(ui, stats.fib_errors, "FIB", details);
-                small(ui, "·");
-                let details = format!(
-                    "{} of {} EDI packets dropped because of a CRC error. Their FIBs are not counted.",
-                    stats.dropped,
-                    stats.frames + stats.dropped
-                );
-                errors(ui, stats.dropped, "EDI", details);
-            }
+        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            let text = RichText::new(ensemble(state)).font(FontId::proportional(11.5));
+            ui.add(Label::new(text.weak()).selectable(false).truncate());
         });
     });
     ui.add_space(3.0);
+}
+
+fn ensemble(state: &State) -> String {
+    let mut facts = Vec::new();
+    if let Some(ensemble) = &state.ensemble {
+        facts.extend(ensemble.label.as_ref().map(|l| l.trim().to_owned()));
+        facts.extend(ensemble.eid.map(|eid| format!("EId 0x{eid:04X}")));
+        facts.extend(ensemble.ecc.map(|ecc| format!("ECC {ecc:02X}")));
+        facts.push(format!("{} services", ensemble.services.len()));
+    }
+    if let Some(spi) = &state.spi.status {
+        facts.push(format!("SPI {}/{}", spi.received, spi.objects));
+    }
+    if facts.is_empty() {
+        facts.push("no ensemble".into());
+    }
+    facts.join("  ·  ")
+}
+
+/// From right to left.
+fn reception(ui: &mut Ui, stats: &Stats) {
+    ui.spacing_mut().item_spacing.x = 14.0;
+    slot(ui, "000.00 MB", &size_fixed(stats.bytes));
+    slot(ui, "00000 frames", &format!("{} frames", stats.frames));
+    slot(ui, "0000 kbit/s", &format!("{:.0} kbit/s", stats.kbps));
+    let details = format!(
+        "{} of {} FIBs discarded because of a CRC error",
+        stats.fib_errors, stats.fibs
+    );
+    errors(ui, stats.fib_errors, "FIB", details);
+    let details = format!(
+        "{} of {} EDI packets dropped because of a CRC error. Their FIBs are not counted.",
+        stats.dropped,
+        stats.frames + stats.dropped
+    );
+    errors(ui, stats.dropped, "EDI", details);
+    let (text, details) = margin(stats.margins.timing());
+    slot(ui, "margin +0000 ms", &text).on_hover_text(details);
+}
+
+/// Text with a fixed place: as wide as the template, or wider if it has to be.
+fn slot(ui: &mut Ui, template: &str, text: &str) -> Response {
+    let width = |text: &str| {
+        let font = FontId::proportional(11.5);
+        let galley = ui
+            .painter()
+            .layout_no_wrap(text.into(), font, Color32::WHITE);
+        galley.size().x
+    };
+    let size = vec2(width(template).max(width(text)), ui.available_height());
+    let layout = Layout::right_to_left(Align::Center);
+    ui.allocate_ui_with_layout(size, layout, |ui| {
+        ui.set_min_width(size.x);
+        small(ui, text)
+    })
+    .inner
+}
+
+/// How early the frames arrive, and an explanation.
+fn margin(timing: Timing) -> (String, String) {
+    let ms = |ms: i64| match ms.abs() {
+        0..10_000 => format!("{ms:+} ms"),
+        _ => format!("{:+.1} s", ms as f64 / 1000.0),
+    };
+    match timing {
+        Timing::Unknown => (
+            "margin –".into(),
+            "The margin of the EDI frames is measured from 5 s after connecting on.".into(),
+        ),
+        Timing::Missing => (
+            "no timestamps".into(),
+            "The EDI frames have no timestamps, so their margin is not known.".into(),
+        ),
+        Timing::Relative => (
+            "relative time".into(),
+            "The EDI frames only have relative timestamps, so their margin is not known.".into(),
+        ),
+        Timing::Margin(margin) => (
+            format!("margin {}", ms(margin.lowest)),
+            format!(
+                "Time from the arrival of the EDI frames to their transmission, negative if they \
+                 are late.\nLast 5 s: {} to {}, lowest since connecting: {}\nOnly as accurate as \
+                 the clock of this computer.",
+                ms(margin.lowest),
+                ms(margin.highest),
+                ms(margin.worst)
+            ),
+        ),
+    }
 }
 
 /// Number of errors, red if there are any.
@@ -249,6 +309,7 @@ fn errors(ui: &mut Ui, count: u64, kind: &str, details: String) {
         if count > 0 {
             ui.visuals_mut().weak_text_color = Some(ui.visuals().error_fg_color);
         }
-        small(ui, &format!("{count} {kind} error{plural}")).on_hover_text(details);
+        let text = format!("{count} {kind} error{plural}");
+        slot(ui, &format!("00 {kind} errors"), &text).on_hover_text(details);
     });
 }

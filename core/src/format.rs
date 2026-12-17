@@ -7,6 +7,11 @@ pub fn size(bytes: u64) -> String {
     humansize::format_size(bytes, humansize::DECIMAL)
 }
 
+/// Always with two decimals, for values that change all the time.
+pub fn size_fixed(bytes: u64) -> String {
+    humansize::format_size(bytes, humansize::DECIMAL.decimal_zeroes(2))
+}
+
 /// The longest of the SPI names.
 pub fn name(names: &Names) -> &str {
     [&names.long_name, &names.medium_name, &names.short_name]

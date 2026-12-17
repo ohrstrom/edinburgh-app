@@ -86,6 +86,10 @@ pub const RADIUS: u8 = 0;
 /// Variable: 300 to 900. SIL Open Font License, see `assets/fonts`.
 const FIGTREE: &[u8] = include_bytes!("../../assets/fonts/Figtree-Variable.ttf");
 
+/// The digits of Figtree with equal widths, so that numbers do not move when they change. They are
+/// part of Figtree, but egui cannot select them (`tnum`): see `devsupport/fonts/tabular.py`.
+const TABULAR: &[u8] = include_bytes!("../../assets/fonts/Figtree-Tabular.ttf");
+
 /// For names and buttons. The `strong` of egui only changes the color.
 pub fn semibold() -> FontFamily {
     FontFamily::Name("semibold".into())
@@ -117,6 +121,16 @@ fn fonts() -> FontDefinitions {
         });
         fonts.font_data.insert(name.clone(), data.into());
         let mut stack = vec![name];
+        // names and titles look better with the normal digits
+        if family == FontFamily::Proportional {
+            let digits = "Figtree Tabular".to_owned();
+            let data = FontData::from_static(TABULAR).tweak(FontTweak {
+                coords: VariationCoords::new([(*b"wght", weight)]),
+                ..Default::default()
+            });
+            fonts.font_data.insert(digits.clone(), data.into());
+            stack.insert(0, digits);
+        }
         stack.extend(fallback.iter().cloned());
         fonts.families.insert(family, stack);
     }
@@ -173,5 +187,34 @@ fn apply(style: &mut Style, palette: &Palette) {
         widget.fg_stroke.color = palette.text;
         widget.corner_radius = CornerRadius::same(RADIUS);
         widget.expansion = 0.0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn digits_have_the_same_width() {
+        let ctx = Context::default();
+        setup(&ctx);
+        // fonts are available from the next frame on
+        ctx.run_ui(Default::default(), |_| {})
+            .textures_delta
+            .clear();
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            let width = |text: &str| {
+                let font = FontId::proportional(11.5);
+                let galley = ui
+                    .painter()
+                    .layout_no_wrap(text.into(), font, Color32::WHITE);
+                galley.size().x
+            };
+            for digit in '0'..='9' {
+                let text = String::from(digit).repeat(8);
+                assert_eq!(width(&text), width("00000000"), "{digit}");
+            }
+        });
+        output.textures_delta.clear();
     }
 }
