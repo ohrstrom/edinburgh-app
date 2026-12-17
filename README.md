@@ -42,8 +42,8 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
 - Connections: the button at the top right has the address and those used recently. In the Directory they
   can be named, starred and set to start with a service. There are options to reconnect automatically after a loss of the
   connection (also if no data is received for 5 s), and to connect on start.
-- Receiver: the services, and tabs for the selected service (DL, DL+, SLS, PAD usage), ensemble, audio
-  and SPI. The line at the bottom has the ensemble, the margin, the number of
+- Receiver: the services, and tabs for the selected service (DL, DL+, SLS, PAD usage), ensemble, audio,
+  signalling and SPI. The line at the bottom has the ensemble, the margin, the number of
   EDI packets and of FIBs with CRC errors (red if there are any) and the receive rate. The margin is how
   early the frames arrive before their time of transmission: the lowest of the last 5 s, negative if late,
   and only as accurate as the clock of the computer. Many streams only have relative timestamps, then it is
@@ -55,6 +55,9 @@ On Linux the ALSA development files are needed, as for the CLI. JACK output: bui
   the service, which also tells if it is dynamic, i.e. follows the items within a programme.
 - Audio: loudness (EBU R128), true peak, stereo correlation, spectrum in twelfth octaves and
   spectrogram of the service heard.
+- Signalling: announcements. At the top those going on, with the sub-channel that carries them and the
+  services they interrupt, or (red) why receivers ignore them. Below the types and clusters that each
+  service supports, and whether the ensemble allows alarms.
 - Recorder: see below.
 - SPI > Services: names, descriptions, links, logos and bearers from the service information, for the
   service selected in the list. Logos have the size received, amber if another one was announced.

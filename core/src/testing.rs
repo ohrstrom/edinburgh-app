@@ -62,8 +62,31 @@ pub fn packets(eid: u16, services: &[(u16, u8)]) -> Vec<Vec<u8>> {
         .collect()
 }
 
+/// FIG 0/18: types (ASu flags) and clusters of a service.
+pub fn announcement_support(sid: u16, flags: u16, clusters: &[u8]) -> Vec<u8> {
+    let mut fig = vec![6 + clusters.len() as u8, 18];
+    fig.extend(sid.to_be_bytes());
+    fig.extend(flags.to_be_bytes());
+    fig.push(clusters.len() as u8);
+    fig.extend(clusters);
+    fig
+}
+
+/// FIG 0/19: an announcement that starts, or ends without `flags` (ASw).
+pub fn announcement(cluster: u8, flags: u16, subchannel: u8) -> Vec<u8> {
+    let [f0, f1] = flags.to_be_bytes();
+    vec![5, 19, cluster, f0, f1, 0x80 | subchannel]
+}
+
 /// The ensemble decoded from `packets`.
 pub fn ensemble(eid: u16, services: &[(u16, u8)]) -> Ensemble {
+    ensemble_with(eid, services, &[])
+}
+
+/// With additional FIGs, up to three and one per FIB.
+pub fn ensemble_with(eid: u16, services: &[(u16, u8)], figs: &[Vec<u8>]) -> Ensemble {
+    let mut packets = packets(eid, services);
+    packets.push(edi_frame(packets.len() as u8, figs));
     let latest = Arc::new(Mutex::new(Ensemble::new()));
     let on_update = {
         let latest = Arc::clone(&latest);
@@ -74,7 +97,7 @@ pub fn ensemble(eid: u16, services: &[(u16, u8)]) -> Ensemble {
         .build()
         .unwrap()
         .block_on(async {
-            for packet in packets(eid, services) {
+            for packet in packets {
                 source.feed(&packet).await;
             }
         });

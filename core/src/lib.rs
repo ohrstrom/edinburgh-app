@@ -2,6 +2,7 @@
 //! Independent of the GUI toolkit.
 
 pub mod analysis;
+pub mod announcements;
 mod audio;
 pub mod backend;
 pub mod cache;

@@ -7,7 +7,7 @@ use egui::{CentralPanel, Frame, Key, Margin, Panel};
 use crate::ui::connections::Connections;
 use crate::ui::{
     Page, Tab, View, audio, detail, directory, ensemble, header, log, player, recorder, services,
-    spi, theme, widgets,
+    signalling, spi, theme, widgets,
 };
 use edinburgh_app_core::backend::{Backend, Command};
 use edinburgh_app_core::cli::Startup;
@@ -205,6 +205,7 @@ fn receiver(
             (Tab::Service, "Service"),
             (Tab::Ensemble, "Ensemble"),
             (Tab::Audio, "Audio"),
+            (Tab::Signalling, "Signalling"),
             (Tab::Spi, "SPI"),
         ];
         widgets::segmented(ui, &mut view.tab, &tabs);
@@ -213,6 +214,7 @@ fn receiver(
             Tab::Service => detail::show(ui, state, view, commands),
             Tab::Audio => audio::show(ui, state, view, commands),
             Tab::Ensemble => ensemble::show(ui, state, recording, view, commands, false),
+            Tab::Signalling => signalling::show(ui, state),
             Tab::Spi => spi::show(ui, state, view),
         }
     });
@@ -285,6 +287,7 @@ mod tests {
                 Tab::Audio,
                 Tab::Ensemble,
                 Tab::Ensemble,
+                Tab::Signalling,
                 Tab::Spi,
             ] {
                 // the services as a table, too

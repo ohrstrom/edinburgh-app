@@ -22,6 +22,7 @@ EDI/TCP -> Framer -> DabSource -> event bus -> State  <-------- panels read it e
 - `cache.rs`: logos and history on disk.
 - `scan.rs`: search for ensembles on ranges of ports.
 - `spi.rs`: objects of the carousel with checks, schedules by service.
+- `announcements.rs`: why receivers ignore an announcement, texts.
 - `capacity.rs`: use of the CUs, with gaps and conflicts.
 - `recorder.rs`: recording of all services, with levels for display.
 - `analysis.rs`: loudness and spectrum of the audio played.
@@ -125,6 +126,9 @@ Ensemble tab. The others use it as well, with a `State` that has only the ensemb
 last received, by the scan or while connected (`Scan::ensembles`). It is in memory only, as the types of
 `dablib` cannot be deserialized. `Found` is the part that is stored.
 
+**Announcements.** Which services are interrupted is decided by `dablib` (TS 103 176, 7.3 to 7.6). An
+announcement that interrupts none is shown with the reason, as it is a fault of the signalling.
+
 **Levels of all services** on the tiles come from the same thread. It decodes everything only while
 the tiles are shown, without writing files (`Command::Monitor`).
 
@@ -185,7 +189,7 @@ Data services have none, as the code applies to the audio components only (EN 30
 | SPI objects not received yet | | | yes |
 | Logo cache | | yes | yes |
 | Programme type, EDI and FIB errors, EDI margin | | | yes |
-| PAD faults | | | yes |
+| PAD faults, announcements | | | yes |
 | DL and SLS history | | | yes |
 | Loudness, spectrum | | | yes |
 | Recorder, multitrack view | | | yes |

@@ -14,6 +14,7 @@ pub mod player;
 pub mod recorder;
 pub mod search;
 pub mod services;
+pub mod signalling;
 pub mod spi;
 pub mod table;
 pub mod theme;
@@ -31,6 +32,7 @@ pub enum Tab {
     Service,
     Ensemble,
     Audio,
+    Signalling,
     Spi,
 }
 

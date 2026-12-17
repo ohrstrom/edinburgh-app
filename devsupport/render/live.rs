@@ -13,7 +13,7 @@ std::thread::sleep(Duration::from_secs(3));
 
 let (wide, narrow) = ([1400.0, 860.0], [880.0, 520.0]);
 let (dark, light) = (egui::Theme::Dark, egui::Theme::Light);
-let tabs = [(Tab::Service, "service"), (Tab::Ensemble, "ensemble"), (Tab::Audio, "audio"), (Tab::Spi, "spi")];
+let tabs = [(Tab::Service, "service"), (Tab::Ensemble, "ensemble"), (Tab::Audio, "audio"), (Tab::Signalling, "signalling"), (Tab::Spi, "spi")];
 for (tab, name) in tabs {
     shot(&backend, View { tab, ..Default::default() }, wide, dark, name, 30, |_| {});
 }
